@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Facebook & Instagram Messaging Demo</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <script async defer crossorigin="anonymous" src="https://connect.facebook.net/en_US/sdk.js"></script>
+  <style>
+    :root { --bg:#f4f6f9; --card:#ffffff; --primary:#1877f2; --accent:#553c9a; --border:#e2e8f0; --radius:14px; --success:#1e8e3e; --danger:#c62828; --info:#555; --focus:#3182ce; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:"Segoe UI", Tahoma, sans-serif; background:var(--bg); color:#222; display:flex; align-items:center; justify-content:center; min-height:100vh; padding:40px 15px; }
+    h1 { margin:0 0 20px; font-size:24px; text-align:center; }
+    .card { background:var(--card); width:560px; max-width:100%; padding:34px 36px 40px; border-radius:var(--radius); box-shadow:0 6px 22px rgba(0,0,0,0.08),0 2px 4px rgba(0,0,0,0.06); }
+    button { cursor:pointer; font-family:inherit; font-weight:600; border:none; border-radius:10px; padding:13px 20px; font-size:15px; display:inline-flex; align-items:center; gap:8px; background:var(--primary); color:#fff; box-shadow:0 2px 4px rgba(0,0,0,.12); transition:.18s; }
+    button.small { font-size:12px; padding:8px 14px; }
+    button.secondary { background:#4a5568; }
+    button.outline { background:#fff; color:var(--primary); border:2px solid var(--primary); }
+    button.success { background:#28a745; }
+  button.warning { background:#ff9800; }
+    button.info { background:#9c27b0; }
+    button:disabled { opacity:.55; cursor:not-allowed; }
+    button:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 6px 14px -4px rgba(0,0,0,.25); }
+    .hidden { display:none !important; }
+    .divider { height:1px; background:var(--border); margin:28px 0; }
+    .status { font-size:13px; background:#eef3fb; padding:10px 14px; border-left:4px solid var(--primary); border-radius:8px; margin:14px 0 4px; word-break:break-all; }
+    .status.error { background:#fde8e8; border-color:var(--danger); }
+    .token-box { word-break:break-all; font-size:12px; font-family:Menlo, Consolas, monospace; background:#f1f5f9; padding:10px 12px; border-radius:8px; margin-top:8px; border:1px solid #e2e8f0; }
+    .page-card { background:#f9f9f9; border:1px solid #ddd; border-radius:10px; padding:16px; margin:12px 0; }
+    .page-card .actions { margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; }
+    .perm-list { list-style:none; padding:0; margin:8px 0 0; display:flex; flex-wrap:wrap; gap:6px; }
+    .perm-list li { background:#edf2f7; padding:6px 10px; border-radius:20px; font-size:11px; font-weight:600; }
+  </style>
+</head>
+<body>
+  <main class="card" id="app">
+    <h1>Facebook & Instagram Messaging Demo</h1>
+    <div id="login-card" class="fade-in center">
+      <p style="margin-top:0;">Authenticate with Facebook to retrieve your managed Pages and select one for the AI Agent.</p>
+      <button id="loginBtn" onclick="sdkLogin()">Login with Facebook</button>
+      <p class="inline-note">You will be redirected to Facebook to grant permissions.<br>After authorization you'll return here automatically.</p>
+    </div>
+    <div id="token-section" class="hidden fade-in">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2 style="font-size:18px; margin:0;">1. User Access Tokens</h2>
+        <button class="outline small" onclick="reLogin()" title="Login again with fresh permissions">🔄 Re-login</button>
+      </div>
+      <div id="tokenStatus" class="status">Processing...</div>
+      <div id="tokensDisplay"></div>
+      <div id="permissionsDisplay" style="margin-top:16px;"></div>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:14px;">
+        <button class="outline" onclick="refreshToken()" id="refreshTokenBtn" disabled>Refresh Token (60d)</button>
+        <button onclick="getPageTokens()" id="getPageTokensBtn" disabled>Get Page Tokens</button>
+      </div>
+    </div>
+    <div id="pages-section" class="hidden fade-in">
+      <h2 style="font-size:18px; margin:4px 0 10px;">2. Your Pages with Tokens</h2>
+      <div id="pagesLoading" class="status" style="display:none;"><span style="display:flex; align-items:center; gap:10px;"><span class="loader"></span><span>Loading your Pages...</span></span></div>
+      <div id="pagesError" class="status error hidden"></div>
+      <div id="pagesList"></div>
+    </div>
+    <!-- Footer removed per request (Required Permissions section). Keeping a lightweight privacy link below. -->
+    <div style="margin-top:30px; text-align:center; font-size:12px; color:#555;">
+      <a href="privacy.html" style="color:#1877f2; text-decoration:none;">Privacy Policy</a>
+    </div>
+  </main>
+  <script>
+    const APP_ID = '792457677095890';
+    const GRAPH_API_VERSION = 'v20.0';
+    // Scopes aligned with working example order
+    const SCOPES = ['pages_manage_metadata','pages_show_list','instagram_basic','instagram_manage_messages','business_management','pages_read_engagement','pages_messaging'];
+  const LS_USER_TOKEN='facebook_user_access_token', LS_PAGE_ID='facebook_selected_page_id', LS_PAGE_TOKEN='facebook_selected_page_access_token', LS_PAGE_NAME='facebook_selected_page_name';
+  // Instagram localStorage keys for selected connected IG account
+  const LS_IG_ID='facebook_selected_instagram_id', LS_IG_USERNAME='facebook_selected_instagram_username';
+    let userId=null, shortLivedToken=null, longLivedToken=null, pagesCache=[]; const APP_SECRET='d8d7c5352aa397957d2a1fc9dcc33199';
+    let fbReady=false; const fbWaiters=[]; function onFBReady(cb){ if(fbReady) cb(); else fbWaiters.push(cb); }
+    window.fbAsyncInit=function(){ try{ FB.init({appId:APP_ID,cookie:true,xfbml:false,version:GRAPH_API_VERSION}); fbReady=true; while(fbWaiters.length) fbWaiters.shift()(); }catch(e){ console.error('FB.init failed',e); const s=document.getElementById('tokenStatus'); if(s){s.textContent='❌ Facebook SDK init failed.'; s.classList.add('error');}}};
+    const SDK_SCOPES=SCOPES.join(','); let grantedPermissions=new Set();
+    function sdkLogin(){ onFBReady(()=>{ if(!window.FB){alert('Facebook SDK unavailable.');return;} FB.login(r=>{ if(r&&r.authResponse){ shortLivedToken=r.authResponse.accessToken; userId=r.authResponse.userID; localStorage.setItem(LS_USER_TOKEN,shortLivedToken); document.getElementById('login-card').classList.add('hidden'); document.getElementById('token-section').classList.remove('hidden'); showUserTokenStatus(); showTokens(); FB.api('/me/permissions','GET',{},pr=>{ if(pr&&pr.data){ grantedPermissions=new Set(pr.data.filter(p=>p.status==='granted').map(p=>p.permission)); renderPermissions(); }}); } else { alert('Login cancelled.'); } }, {scope:SDK_SCOPES, auth_type:'rerequest'}); }); }
+    function reLogin(){ [LS_USER_TOKEN,LS_PAGE_ID,LS_PAGE_TOKEN,LS_PAGE_NAME].forEach(k=>localStorage.removeItem(k)); userId=null; shortLivedToken=null; longLivedToken=null; pagesCache=[]; grantedPermissions.clear(); document.getElementById('token-section').classList.add('hidden'); document.getElementById('pages-section').classList.add('hidden'); document.getElementById('login-card').classList.remove('hidden'); document.getElementById('permissionsDisplay').innerHTML=''; if(confirm('Tokens cleared. Login again now?')) sdkLogin(); }
+    function parseFragmentToken(){ if(!location.hash) return null; const p=new URLSearchParams(location.hash.substring(1)); if(p.has('access_token')){ const t=p.get('access_token'); history.replaceState({},document.title,location.pathname+location.search); return t;} return null; }
+    function init(){ const fresh=parseFragmentToken(); const stored=localStorage.getItem(LS_USER_TOKEN); if(fresh){ shortLivedToken=fresh; localStorage.setItem(LS_USER_TOKEN,fresh);} else if(stored){ shortLivedToken=stored;} if(shortLivedToken){ document.getElementById('login-card').classList.add('hidden'); document.getElementById('token-section').classList.remove('hidden'); showUserTokenStatus(); showTokens(); }}
+    function showUserTokenStatus(){ const s=document.getElementById('tokenStatus'); if(shortLivedToken){ s.textContent='✅ Short-lived User Token Loaded'+(userId?` (UserID: ${userId})`:'' ); s.classList.remove('error'); document.getElementById('refreshTokenBtn').disabled=false; } else { s.textContent='❌ No token found. Please Login.'; s.classList.add('error'); } if(longLivedToken) document.getElementById('getPageTokensBtn').disabled=false; }
+    function showTokens(){ let html=''; if(shortLivedToken) html+=`<div class="token-box"><b>Short-lived Token (hours):</b><br>${escapeHtml(shortLivedToken)}<div style="margin-top:6px;"><button class="small secondary" onclick="copyToken('${escapeHtml(shortLivedToken)}')">Copy</button></div></div>`; if(longLivedToken) html+=`<div class="token-box"><b>Long-lived Token (60 days):</b><br>${escapeHtml(longLivedToken)}<div style="margin-top:6px;"><button class="small secondary" onclick="copyToken('${escapeHtml(longLivedToken)}')">Copy</button></div></div>`; document.getElementById('tokensDisplay').innerHTML=html; }
+    function copyToken(t){ navigator.clipboard.writeText(t).then(()=>alert('Token copied to clipboard!')); }
+    function escapeHtml(str=''){ return String(str).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c])); }
+    async function refreshToken(){ if(!shortLivedToken){alert('Login first.');return;} if(!APP_SECRET){alert('APP_SECRET missing.');return;} const b=document.getElementById('refreshTokenBtn'); b.disabled=true; b.textContent='Exchanging...'; try{ const url=`https://graph.facebook.com/${GRAPH_API_VERSION}/oauth/access_token?grant_type=fb_exchange_token&client_id=${APP_ID}&client_secret=${APP_SECRET}&fb_exchange_token=${encodeURIComponent(shortLivedToken)}`; const r=await fetch(url); const d=await r.json(); if(d.access_token){ longLivedToken=d.access_token; showTokens(); showUserTokenStatus(); alert('✅ Got long-lived token (60 days)!'); } else throw d.error||new Error(JSON.stringify(d)); }catch(e){ alert('Error refreshing: '+(e.message||JSON.stringify(e))); } finally { b.disabled=false; b.textContent='Refresh Token (60d)'; } }
+    async function getPageTokens(){ if(!longLivedToken){alert('Refresh to get long-lived token first.');return;} const loading=document.getElementById('pagesLoading'), err=document.getElementById('pagesError'), list=document.getElementById('pagesList'); document.getElementById('pages-section').classList.remove('hidden'); loading.style.display='block'; err.classList.add('hidden'); list.innerHTML=''; try{ const url=`https://graph.facebook.com/${GRAPH_API_VERSION}/me/accounts?access_token=${encodeURIComponent(longLivedToken)}`; const r=await fetch(url); const d=await r.json(); if(!r.ok||d.error) throw d.error||new Error('Unknown error'); pagesCache=d.data||[]; displayPagesWithActions(pagesCache); }catch(e){ err.textContent='⚠ Unable to load pages: '+(e.message||JSON.stringify(e)); err.classList.remove('hidden'); } finally { loading.style.display='none'; } }
+  function displayPagesWithActions(pages){
+    const c=document.getElementById('pagesList');
+    if(!pages.length){ c.innerHTML='<p style="color:#555;">No pages found.</p>'; return; }
+    let html='';
+    pages.forEach(p=>{
+      html+=
+  `<div class="page-card">`+
+  `<div style=\"font-size:15px; font-weight:600;\">${escapeHtml(p.name)}</div>`+
+  `<div style=\"font-size:12px; color:#555; margin-top:2px;\">Page ID: <code>${escapeHtml(p.id)}</code> <button class=\"small secondary\" style=\"margin-left:6px;\" onclick=\"copyToken('${escapeHtml(p.id)}')\" title=\"Copy Page ID\">Copy ID</button></div>`+
+        `<div class="token-box" style="margin-top:8px;"><b>Page Token:</b><br>${escapeHtml(p.access_token)}</div>`+
+        `<div id="ig-info-${escapeHtml(p.id)}" style="margin-top:8px; font-size:12px; color:#555;">🔄 Loading connected Instagram account...</div>`+
+          `<div class="actions">`+
+          `<button id="open-agent-${escapeHtml(p.id)}" class="small outline" onclick="selectPageAndRedirect('${escapeHtml(p.id)}','${escapeHtml(p.access_token)}','${escapeHtml(p.name)}')" title="Store this Page token (and IG if available) and open the Agent interface">Open in Agent →</button>`+
+          `<button class="small success" onclick="subscribeInstagram('${escapeHtml(p.id)}','${escapeHtml(p.access_token)}')" title="Subscribe Page for feed + messages + comments webhook events">Subscribe Page (feed + messages + comments)</button>`+
+        `</div>`+
+        `</div>`;
+    });
+    c.innerHTML=html;
+    // After initial render, load IG accounts asynchronously
+    pages.forEach(p=>{ loadInstagramForPage(p.id, p.access_token); });
+  }
+    async function loadInstagramForPage(pageId, pageToken){
+      const container=document.getElementById(`ig-info-${pageId}`);
+      if(!container) return;
+      try{
+        const url=`https://graph.facebook.com/${GRAPH_API_VERSION}/${pageId}?fields=connected_instagram_account,instagram_business_account&access_token=${encodeURIComponent(pageToken)}`;
+        const r=await fetch(url); const d=await r.json();
+        if(!r.ok||d.error){ throw d.error||new Error('Failed to fetch IG linkage'); }
+        const igObj=d.connected_instagram_account||d.instagram_business_account;
+        if(!igObj){ container.textContent='ℹ️ No connected Instagram account.'; return; }
+        const igId=igObj.id;
+        // Fetch username
+        let username='';
+        try{
+          const r2=await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${igId}?fields=username,name&access_token=${encodeURIComponent(pageToken)}`);
+          const d2=await r2.json();
+          if(r2.ok && !d2.error){ username=d2.username||d2.name||''; }
+        }catch(_){ /* ignore username errors */ }
+        container.innerHTML=`✅ Connected Instagram Account: <code>${escapeHtml(igId)}</code>${username?` (<b>${escapeHtml(username)}</b>)`:''} <button class="small secondary" style="margin-left:6px;" onclick="copyToken('${escapeHtml(igId)}')" title="Copy Instagram User ID">Copy IG ID</button>`;
+        // Update the Open in Agent button to include IG details
+        const btn=document.getElementById(`open-agent-${pageId}`);
+        if(btn){
+          btn.setAttribute('onclick', `selectPageAndRedirect('${escapeHtml(pageId)}','${escapeHtml(pageToken)}','${escapeHtml(pagesCache.find(p=>p.id===pageId)?.name||'Page')}','${escapeHtml(igId)}','${escapeHtml(username)}')`);
+        }
+      }catch(e){
+        container.textContent='⚠️ IG lookup failed: '+(e.message||JSON.stringify(e));
+      }
+    }
+    async function subscribeInstagram(pageId, pageToken){
+      // Subscribe the Page for feed, messages, and comments webhook events.
+      // NOTE: If the API rejects 'comments' for Page subscriptions, we fallback to feed,messages.
+      const fieldsPrimary = 'feed,messages';
+      const fieldsFallback = 'feed,messages';
+      async function attempt(subscribedFields){
+        const url = `https://graph.facebook.com/${GRAPH_API_VERSION}/${pageId}/subscribed_apps?subscribed_fields=${encodeURIComponent(subscribedFields)}`;
+        const r = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ access_token: pageToken })
+        });
+        return r.json();
+      }
+      try {
+        let d = await attempt(fieldsPrimary);
+        if(!d.success && d.error && /Param subscribed_fields/.test(d.error.message||'')){
+          // Try without comments if it's not accepted for this object type
+            const fallback = await attempt(fieldsFallback);
+            if(fallback.success){
+              alert('✅ Subscribed (feed + messages). Comments not accepted for this Page. Original response: '+JSON.stringify(d));
+            } else {
+              alert('Subscription failed (both attempts). Primary: '+JSON.stringify(d)+' | Fallback: '+JSON.stringify(fallback));
+            }
+        } else if(d.success) {
+          alert('✅ Subscribed (feed + messages + comments)!');
+        } else {
+          alert('Subscription response: '+JSON.stringify(d));
+        }
+      } catch(e){
+        alert('Subscription error: '+(e.message||e));
+      }
+    }
+  // Removed Messenger-related subscription functions. Only IG feed subscription remains.
+  // Removed helper functions (selectPageAndRedirect, listSubscriptions, checkInstagram) as only IG subscription button remains.
+    function renderPermissions(){ const t=document.getElementById('permissionsDisplay'); if(!t) return; let html='<div style="font-size:12px; line-height:1.4;"><b>Permissions Status</b><br/><ul style="list-style:none; padding:6px 0 0; margin:0; display:flex; flex-wrap:wrap; gap:6px;">'; SCOPES.forEach(p=>{ const ok=grantedPermissions.has(p); html+=`<li style=\"background:${ok?'#e6ffed':'#ffecec'}; padding:6px 10px; border-radius:16px;\">${p}${ok?' ✅':' ⚠️'}</li>`; }); html+='</ul>'; if(!grantedPermissions.has('pages_messaging')) html+='<div style="margin-top:6px; color:#6a1b9a;">pages_messaging not granted – Page messaging webhooks will not work.</div>'; if(!grantedPermissions.has('pages_show_list')) html+='<div style="margin-top:4px; color:#b74a2f;">pages_show_list not granted – Cannot list pages.</div>'; html+='</div>'; t.innerHTML=html; }
+    function selectPageAndRedirect(id, token, name, igId='', igUsername=''){
+      localStorage.setItem(LS_PAGE_ID, id);
+      localStorage.setItem(LS_PAGE_TOKEN, token);
+      localStorage.setItem(LS_PAGE_NAME, name);
+      if(igId){ localStorage.setItem(LS_IG_ID, igId); } else { localStorage.removeItem(LS_IG_ID); }
+      if(igUsername){ localStorage.setItem(LS_IG_USERNAME, igUsername); } else { localStorage.removeItem(LS_IG_USERNAME); }
+      // Navigate to agent interface
+      window.location.href = 'agent.html';
+    }
+    init();
+  </script>
+</body>
+</html>

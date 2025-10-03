@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Connect with AI Agent</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root {
+      --bg:#f4f6f9; --card:#ffffff; --primary:#1877f2; --accent:#553c9a; --border:#e2e8f0; --radius:14px; --danger:#c62828; --success:#1e8e3e; --focus:#3182ce;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:"Segoe UI", Tahoma, sans-serif; background:var(--bg); display:flex; justify-content:center; align-items:flex-start; min-height:100vh; padding:50px 16px 80px; }
+    h1 { margin:0 0 18px; font-size:24px; text-align:center; }
+    .card { background:var(--card); width:720px; max-width:100%; padding:40px 42px 48px; border-radius:var(--radius); box-shadow:0 6px 20px rgba(0,0,0,.08),0 2px 4px rgba(0,0,0,.05); position:relative; }
+    .top-actions { position:absolute; right:18px; top:18px; display:flex; gap:8px; }
+    button { cursor:pointer; font-family:inherit; font-weight:600; border:none; border-radius:12px; padding:12px 22px; font-size:14px; display:inline-flex; align-items:center; gap:8px; background:var(--primary); color:#fff; box-shadow:0 2px 4px rgba(0,0,0,.12); transition:.18s; }
+    button.secondary { background:#4a5568; }
+    button.danger { background:var(--danger); }
+    button.outline { background:#fff; color:var(--primary); border:2px solid var(--primary); }
+    button:disabled { opacity:.55; cursor:not-allowed; }
+    button:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 6px 14px -4px rgba(0,0,0,.25); }
+    textarea { width:100%; min-height:140px; resize:vertical; border:1px solid var(--border); border-radius:14px; padding:14px 16px; font-size:14px; font-family:inherit; line-height:1.5; background:#fff; }
+    textarea:focus { outline:2px solid var(--focus); border-color:var(--focus); }
+    .status { font-size:13px; background:#eef3fb; padding:12px 16px; border-left:5px solid var(--primary); border-radius:10px; margin:0 0 18px; display:flex; align-items:center; gap:8px; word-break:break-all; }
+    .status.ok { background:#ecf9f0; border-color:var(--success); }
+    .status.bad { background:#fde8e8; border-color:var(--danger); }
+    code { background:#f1f5f9; padding:3px 6px; border-radius:6px; font-size:12px; }
+    .token-box { font-size:12px; font-family:Menlo,Consolas,monospace; background:#f1f5f9; padding:10px 12px; border-radius:8px; border:1px solid #d9e2ec; word-break:break-all; margin-top:6px; }
+    .response { margin-top:24px; }
+    .resp-box { margin-top:10px; background:#0d1117; color:#e6edf3; font-family:Menlo,Consolas,monospace; font-size:13px; padding:16px 18px; border-radius:12px; line-height:1.4; max-height:350px; overflow:auto; white-space:pre-wrap; border:1px solid #1f2a37; }
+    .mini { font-size:12px; color:#555; margin-top:4px; }
+    .grid { display:grid; gap:20px; }
+    .actions-row { display:flex; gap:14px; flex-wrap:wrap; margin-top:18px; }
+    .footer { margin-top:42px; font-size:12px; color:#555; text-align:center; }
+    .perm-list { list-style:none; padding:0; margin:8px 0 0; display:flex; flex-wrap:wrap; gap:6px; }
+    .perm-list li { background:#edf2f7; padding:6px 10px; border-radius:20px; font-size:11px; font-weight:600; letter-spacing:.3px; }
+    .fade-in { animation:fade .35s ease; }
+    @keyframes fade { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+    .skeleton { background:linear-gradient(90deg,#f1f5f9,#e2e8f0,#f1f5f9); background-size:200% 100%; animation:shimmer 1.2s infinite; border-radius:8px; }
+    @keyframes shimmer { to { background-position:-200% 0; } }
+    .copy-btn { background:#4a5568; font-size:12px; padding:6px 10px; border-radius:8px; }
+    .inline { display:inline-flex; gap:10px; align-items:center; }
+  </style>
+</head>
+<body>
+  <main class="card fade-in">
+    <div class="top-actions">
+      <button class="outline" onclick="window.location.href='index.html'">← Back</button>
+      <button class="danger" onclick="clearAll()" title="Remove stored tokens">Reset</button>
+    </div>
+    <h1>Connect with AI Agent</h1>
+
+    <section id="tokenStatusSection"></section>
+
+    <section id="prompt-section" class="fade-in">
+      <label for="prompt" style="font-weight:600; display:block; margin-bottom:8px;">Enter your AI prompt</label>
+      <textarea id="prompt" placeholder="Ask the agent..." oninput="handlePromptInput()"></textarea>
+      <div class="mini">Your message plus the Page token will be POSTed to the configured webhook.</div>
+      <div class="actions-row">
+        <button id="sendBtn" onclick="sendToAI()" disabled>Send to AI</button>
+        <button class="secondary" onclick="copyToken()" id="copyTokenBtn" disabled>Copy Page Token</button>
+      </div>
+    </section>
+
+    <section class="response" id="responseSection" style="display:none;">
+      <h2 style="font-size:18px; margin:0 0 10px;">Webhook Response</h2>
+      <div id="responseBox" class="resp-box" aria-live="polite"></div>
+    </section>
+
+    <div class="footer">
+     
+    </div>
+  </main>
+
+  <script>
+    /************************************
+     * CONFIG (Edit to suit deployment) *
+     ************************************/
+  const WEBHOOK_URL_DEFAULT = 'https://n8n.srv902523.hstgr.cloud/webhook/agent-prompt'; // Default webhook endpoint (edit as needed)
+  const LS_WEBHOOK_URL = 'agent_webhook_url';
+  let WEBHOOK_URL = WEBHOOK_URL_DEFAULT;
+
+    // localStorage keys (must match index.html)
+    const LS_PAGE_TOKEN = 'facebook_selected_page_access_token';
+    const LS_PAGE_ID = 'facebook_selected_page_id';
+  const LS_PAGE_NAME = 'facebook_selected_page_name';
+  const LS_IG_ID = 'facebook_selected_instagram_id';
+  const LS_IG_USERNAME = 'facebook_selected_instagram_username';
+
+    // State
+  let PAGE_TOKEN = null;
+  let PAGE_ID = null;
+  let PAGE_NAME = null;
+  let IG_ID = null;
+  let IG_USERNAME = null;
+
+    function init() {
+      PAGE_TOKEN = localStorage.getItem(LS_PAGE_TOKEN);
+      PAGE_ID = localStorage.getItem(LS_PAGE_ID);
+  PAGE_NAME = localStorage.getItem(LS_PAGE_NAME);
+  IG_ID = localStorage.getItem(LS_IG_ID);
+  IG_USERNAME = localStorage.getItem(LS_IG_USERNAME);
+      const savedUrl = localStorage.getItem(LS_WEBHOOK_URL);
+      if(savedUrl) WEBHOOK_URL = savedUrl;
+      renderWebhookConfig();
+      renderTokenStatus();
+    }
+
+    function renderWebhookConfig(){
+      let existing = document.getElementById('webhook-config');
+      if(!existing){
+        const promptSection = document.getElementById('prompt-section');
+        const div = document.createElement('div');
+        div.id = 'webhook-config';
+        div.style.margin = '18px 0 6px';
+        div.innerHTML = `
+          <label style="font-weight:600; font-size:13px; display:block; margin-bottom:6px;">Webhook URL</label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:stretch;">
+            <input id="webhookUrlInput" type="text" value="${escapeHtml(WEBHOOK_URL)}" style="flex:1; padding:10px 12px; border:1px solid #d0d7de; border-radius:10px; font-size:13px;" placeholder="https://your-server.com/webhook" />
+            <button type="button" class="secondary" style="height:42px;" onclick="saveWebhookUrl()">Save</button>
+            <button type="button" class="outline" style="height:42px;" onclick="resetWebhookUrl()" title="Revert to default">Reset</button>
+          </div>
+          <div id="webhookUrlStatus" class="mini" style="margin-top:6px;">Using: <code>${escapeHtml(WEBHOOK_URL)}</code></div>
+        `;
+        promptSection.parentNode.insertBefore(div, promptSection);
+      } else {
+        const input = document.getElementById('webhookUrlInput');
+        if(input) input.value = WEBHOOK_URL;
+        const status = document.getElementById('webhookUrlStatus');
+        if(status) status.innerHTML = 'Using: <code>'+escapeHtml(WEBHOOK_URL)+'</code>';
+      }
+    }
+
+    function validUrl(u){
+      try { const url = new URL(u); return url.protocol === 'https:' || url.protocol === 'http:'; } catch(e){ return false; }
+    }
+
+    function saveWebhookUrl(){
+      const input = document.getElementById('webhookUrlInput');
+      if(!input) return;
+      const val = input.value.trim();
+      if(!val){ alert('Please enter a URL.'); return; }
+      if(!validUrl(val)){ alert('Invalid URL. Must start with http:// or https://'); return; }
+      WEBHOOK_URL = val;
+      localStorage.setItem(LS_WEBHOOK_URL, WEBHOOK_URL);
+      renderWebhookConfig();
+    }
+
+    function resetWebhookUrl(){
+      WEBHOOK_URL = WEBHOOK_URL_DEFAULT;
+      localStorage.removeItem(LS_WEBHOOK_URL);
+      renderWebhookConfig();
+    }
+
+    function renderTokenStatus() {
+      const container = document.getElementById('tokenStatusSection');
+      container.innerHTML = '';
+      const div = document.createElement('div');
+
+      if (PAGE_TOKEN) {
+        div.className = 'status ok';
+        let igLine = '';
+        if(IG_ID){
+          igLine = `<div style='margin-top:6px;'>📷 IG Account: <code>${escapeHtml(IG_ID)}</code>${IG_USERNAME?` (<b>${escapeHtml(IG_USERNAME)}</b>)`:''}</div>`;
+        } else {
+          igLine = `<div style='margin-top:6px; opacity:.8;'>📷 No Instagram account selected / linked.</div>`;
+        }
+        div.innerHTML = `✅ <b>Page Token Loaded</b><br><small>${escapeHtml(PAGE_NAME || 'Page')} — ID: ${escapeHtml(PAGE_ID || '')}</small>`+igLine+`<div class='token-box' style='margin-top:10px;'>${escapeHtml(PAGE_TOKEN)}</div>`;
+        document.getElementById('copyTokenBtn').disabled = false;
+        checkSendAvailability();
+      } else {
+        div.className = 'status bad';
+        div.innerHTML = '❌ No Token Found. Go back and select a Page.';
+        document.getElementById('copyTokenBtn').disabled = true;
+        document.getElementById('sendBtn').disabled = true;
+      }
+
+      container.appendChild(div);
+    }
+
+    function handlePromptInput() {
+      checkSendAvailability();
+    }
+
+    function checkSendAvailability() {
+      const prompt = document.getElementById('prompt').value.trim();
+      const disabled = !(prompt && PAGE_TOKEN);
+      document.getElementById('sendBtn').disabled = disabled;
+    }
+
+    function copyToken() {
+      if (!PAGE_TOKEN) return;
+      navigator.clipboard.writeText(PAGE_TOKEN).then(() => {
+        const btn = document.getElementById('copyTokenBtn');
+        const original = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(()=> btn.textContent = original, 1600);
+      });
+    }
+
+    async function sendToAI() {
+      const btn = document.getElementById('sendBtn');
+      const prompt = document.getElementById('prompt').value.trim();
+      if (!prompt || !PAGE_TOKEN) return;
+
+      btn.disabled = true; btn.textContent = 'Sending...';
+      showResponse('⏳ Sending request...', true);
+
+      const payload = {
+        token: PAGE_TOKEN,
+        page_id: PAGE_ID,
+        page_name: PAGE_NAME,
+        instagram_id: IG_ID || null,
+        instagram_username: IG_USERNAME || null,
+        message: prompt
+      };
+
+      try {
+  const res = await fetch(WEBHOOK_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const text = await res.text();
+        let parsed = null;
+        try { parsed = JSON.parse(text); } catch(e) {}
+        showResponse(parsed ? JSON.stringify(parsed, null, 2) : text, false, res.ok);
+      } catch (err) {
+        showResponse('Request failed: ' + (err.message || err), false, false);
+      } finally {
+        btn.disabled = false; btn.textContent = 'Send to AI';
+      }
+    }
+
+    function showResponse(content, pending=false, ok=true) {
+      const section = document.getElementById('responseSection');
+      const box = document.getElementById('responseBox');
+      section.style.display = 'block';
+      if (pending) {
+        box.textContent = content;
+        box.style.opacity = .7;
+      } else {
+        box.textContent = content;
+        box.style.opacity = 1;
+      }
+      box.style.borderColor = ok ? '#1f2a37' : '#963838';
+    }
+
+    function clearAll() {
+      localStorage.removeItem(LS_PAGE_TOKEN);
+      localStorage.removeItem(LS_PAGE_ID);
+      localStorage.removeItem(LS_PAGE_NAME);
+  PAGE_TOKEN = PAGE_ID = PAGE_NAME = null;
+  IG_ID = IG_USERNAME = null;
+  localStorage.removeItem(LS_IG_ID);
+  localStorage.removeItem(LS_IG_USERNAME);
+      renderTokenStatus();
+    }
+
+    function escapeHtml(str='') {
+      return str.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
+    }
+
+    init();
+  </script>
+</body>
+</html>
