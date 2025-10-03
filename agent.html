@@ -58,7 +58,7 @@
       <div class="mini">Your message plus the Page token will be POSTed to the configured webhook.</div>
       <div class="actions-row">
         <button id="sendBtn" onclick="sendToAI()" disabled>Send to AI</button>
-        <button class="secondary" onclick="copyToken()" id="copyTokenBtn" disabled>Copy Page Token</button>
+  <!-- <button class="secondary" onclick="copyToken()" id="copyTokenBtn" disabled>Copy Page Token</button> -->
       </div>
     </section>
 
@@ -165,7 +165,9 @@
         } else {
           igLine = `<div style='margin-top:6px; opacity:.8;'>📷 No Instagram account selected / linked.</div>`;
         }
-        div.innerHTML = `✅ <b>Page Token Loaded</b><br><small>${escapeHtml(PAGE_NAME || 'Page')} — ID: ${escapeHtml(PAGE_ID || '')}</small>`+igLine+`<div class='token-box' style='margin-top:10px;'>${escapeHtml(PAGE_TOKEN)}</div>`;
+  // Mask/hide token in UI by commenting out token display
+  div.innerHTML = `✅ <b>Page Token Loaded</b><br><small>${escapeHtml(PAGE_NAME || 'Page')} — ID: ${escapeHtml(PAGE_ID || '')}</small>`+igLine+
+  `<!-- <div class='token-box' style='margin-top:10px;'>${escapeHtml(PAGE_TOKEN)}</div> -->`;
         document.getElementById('copyTokenBtn').disabled = false;
         checkSendAvailability();
       } else {

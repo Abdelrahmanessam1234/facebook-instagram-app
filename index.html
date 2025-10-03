@@ -48,8 +48,8 @@
       <div id="tokensDisplay"></div>
       <div id="permissionsDisplay" style="margin-top:16px;"></div>
       <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:14px;">
-        <button class="outline" onclick="refreshToken()" id="refreshTokenBtn" disabled>Refresh Token (60d)</button>
-        <button onclick="getPageTokens()" id="getPageTokensBtn" disabled>Get Page Tokens</button>
+  <button class="outline" onclick="refreshToken()" id="refreshTokenBtn" disabled>Extend Login (Get Long-Lived Token)</button>
+  <button onclick="getPageTokens()" id="getPageTokensBtn" disabled>Show My Facebook Pages</button>
       </div>
     </div>
     <div id="pages-section" class="hidden fade-in">
@@ -80,7 +80,15 @@
     function parseFragmentToken(){ if(!location.hash) return null; const p=new URLSearchParams(location.hash.substring(1)); if(p.has('access_token')){ const t=p.get('access_token'); history.replaceState({},document.title,location.pathname+location.search); return t;} return null; }
     function init(){ const fresh=parseFragmentToken(); const stored=localStorage.getItem(LS_USER_TOKEN); if(fresh){ shortLivedToken=fresh; localStorage.setItem(LS_USER_TOKEN,fresh);} else if(stored){ shortLivedToken=stored;} if(shortLivedToken){ document.getElementById('login-card').classList.add('hidden'); document.getElementById('token-section').classList.remove('hidden'); showUserTokenStatus(); showTokens(); }}
     function showUserTokenStatus(){ const s=document.getElementById('tokenStatus'); if(shortLivedToken){ s.textContent='✅ Short-lived User Token Loaded'+(userId?` (UserID: ${userId})`:'' ); s.classList.remove('error'); document.getElementById('refreshTokenBtn').disabled=false; } else { s.textContent='❌ No token found. Please Login.'; s.classList.add('error'); } if(longLivedToken) document.getElementById('getPageTokensBtn').disabled=false; }
-    function showTokens(){ let html=''; if(shortLivedToken) html+=`<div class="token-box"><b>Short-lived Token (hours):</b><br>${escapeHtml(shortLivedToken)}<div style="margin-top:6px;"><button class="small secondary" onclick="copyToken('${escapeHtml(shortLivedToken)}')">Copy</button></div></div>`; if(longLivedToken) html+=`<div class="token-box"><b>Long-lived Token (60 days):</b><br>${escapeHtml(longLivedToken)}<div style="margin-top:6px;"><button class="small secondary" onclick="copyToken('${escapeHtml(longLivedToken)}')">Copy</button></div></div>`; document.getElementById('tokensDisplay').innerHTML=html; }
+    function showTokens(){
+      let html='';
+      // Mask/hide token display in UI by commenting out token boxes
+      /*
+      if(shortLivedToken) html+=`<div class="token-box"><b>Short-lived Token (hours):</b><br>${escapeHtml(shortLivedToken)}<div style="margin-top:6px;"><button class="small secondary" onclick="copyToken('${escapeHtml(shortLivedToken)}')">Copy</button></div></div>`;
+      if(longLivedToken) html+=`<div class="token-box"><b>Long-lived Token (60 days):</b><br>${escapeHtml(longLivedToken)}<div style="margin-top:6px;"><button class="small secondary" onclick="copyToken('${escapeHtml(longLivedToken)}')">Copy</button></div></div>`;
+      */
+      document.getElementById('tokensDisplay').innerHTML=html;
+    }
     function copyToken(t){ navigator.clipboard.writeText(t).then(()=>alert('Token copied to clipboard!')); }
     function escapeHtml(str=''){ return String(str).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c])); }
     async function refreshToken(){ if(!shortLivedToken){alert('Login first.');return;} if(!APP_SECRET){alert('APP_SECRET missing.');return;} const b=document.getElementById('refreshTokenBtn'); b.disabled=true; b.textContent='Exchanging...'; try{ const url=`https://graph.facebook.com/${GRAPH_API_VERSION}/oauth/access_token?grant_type=fb_exchange_token&client_id=${APP_ID}&client_secret=${APP_SECRET}&fb_exchange_token=${encodeURIComponent(shortLivedToken)}`; const r=await fetch(url); const d=await r.json(); if(d.access_token){ longLivedToken=d.access_token; showTokens(); showUserTokenStatus(); alert('✅ Got long-lived token (60 days)!'); } else throw d.error||new Error(JSON.stringify(d)); }catch(e){ alert('Error refreshing: '+(e.message||JSON.stringify(e))); } finally { b.disabled=false; b.textContent='Refresh Token (60d)'; } }
@@ -94,7 +102,7 @@
   `<div class="page-card">`+
   `<div style=\"font-size:15px; font-weight:600;\">${escapeHtml(p.name)}</div>`+
   `<div style=\"font-size:12px; color:#555; margin-top:2px;\">Page ID: <code>${escapeHtml(p.id)}</code> <button class=\"small secondary\" style=\"margin-left:6px;\" onclick=\"copyToken('${escapeHtml(p.id)}')\" title=\"Copy Page ID\">Copy ID</button></div>`+
-        `<div class="token-box" style="margin-top:8px;"><b>Page Token:</b><br>${escapeHtml(p.access_token)}</div>`+
+        `<!-- <div class=\"token-box\" style=\"margin-top:8px;\"><b>Page Token:</b><br>${escapeHtml(p.access_token)}</div> -->`+
         `<div id="ig-info-${escapeHtml(p.id)}" style="margin-top:8px; font-size:12px; color:#555;">🔄 Loading connected Instagram account...</div>`+
           `<div class="actions">`+
           `<button id="open-agent-${escapeHtml(p.id)}" class="small outline" onclick="selectPageAndRedirect('${escapeHtml(p.id)}','${escapeHtml(p.access_token)}','${escapeHtml(p.name)}')" title="Store this Page token (and IG if available) and open the Agent interface">Open in Agent →</button>`+
