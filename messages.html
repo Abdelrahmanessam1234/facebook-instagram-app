@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Messages Viewer</title>
+  <style>
+    /* Base theme variables */
+    :root { 
+      --bg:#f0f2f5; 
+      --card:#ffffff; 
+      --text:#1c1e21; 
+      --muted:#65676b; 
+      --border:#e4e6eb; 
+      --shadow:0 1px 2px rgba(0,0,0,.1); 
+      --card-shadow:0 2px 12px rgba(0,0,0,.08);
+    }
+    
+    /* Facebook theme */
+    body.facebook {
+      --primary: #0084ff;
+      --primary-dark: #006edb;
+      --primary-light: #e7f3ff;
+      --accent: #0a7cff;
+      --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    
+    /* Instagram theme */
+    body.instagram {
+      --primary: #e1306c;
+      --primary-dark: #c13584;
+      --primary-light: #ffeef5;
+      --accent: #f77737;
+      --bg-gradient: linear-gradient(135deg, #833ab4 0%, #fd1d1d 50%, #fcb045 100%);
+    }
+    
+    * { box-sizing: border-box; margin:0; padding:0; }
+    
+    body { 
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+      background: var(--bg); 
+      color: var(--text);
+      transition: background .3s ease;
+    }
+    
+    .wrap { 
+      max-width: 920px; 
+      margin: 20px auto 40px; 
+      padding: 0 16px; 
+    }
+    
+    .card { 
+      background: var(--card); 
+      border: 1px solid var(--border); 
+      border-radius: 16px; 
+      box-shadow: var(--card-shadow); 
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: var(--bg-gradient);
+    }
+    
+    h1 { 
+      margin: 8px 0 16px; 
+      font-size: 24px; 
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    
+    h1::before {
+      content: '💬';
+      font-size: 28px;
+    }
+    
+    .toolbar { 
+      display: flex; 
+      gap: 10px; 
+      flex-wrap: wrap; 
+      align-items: center; 
+      margin: 10px 0 16px; 
+    }
+    
+    select, input[type="text"] { 
+      padding: 10px 14px; 
+      border: 2px solid var(--border); 
+      border-radius: 12px; 
+      font-size: 14px; 
+      background: #fff;
+      transition: border-color .2s ease;
+      font-family: inherit;
+    }
+    
+    select:focus, input[type="text"]:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    
+    button { 
+      padding: 10px 18px; 
+      border: none;
+      border-radius: 12px; 
+      font-size: 14px; 
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .2s ease;
+      font-family: inherit;
+    }
+    
+    button.primary { 
+      background: var(--primary); 
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,.15);
+    }
+    
+    button.primary:hover { 
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0,0,0,.2);
+    }
+    
+    button.primary:active {
+      transform: translateY(0);
+    }
+    
+    button:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+    
+    .status { 
+      font-size: 12px; 
+      color: var(--muted); 
+      margin-top: 4px; 
+    }
+    
+    .tabs { 
+      display: flex; 
+      gap: 8px; 
+      flex-wrap: wrap; 
+      margin: 16px 0 12px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--border);
+    }
+    
+    .tab { 
+      background: #fff; 
+      border: 2px solid var(--border); 
+      border-radius: 20px; 
+      padding: 8px 16px; 
+      font-size: 13px; 
+      font-weight: 600;
+      cursor: pointer; 
+      color: var(--text);
+      transition: all .2s ease;
+    }
+    
+    .tab:hover { 
+      background: var(--primary-light);
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+    
+    .tab.active { 
+      background: var(--primary);
+      border-color: var(--primary); 
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,.15);
+    }
+    
+    .list.chat { 
+      margin-top: 16px; 
+      display: flex; 
+      flex-direction: column; 
+      gap: 10px; 
+      max-height: 65vh; 
+      overflow-y: auto; 
+      padding: 12px 8px 12px 4px;
+      background: linear-gradient(to bottom, var(--bg) 0%, transparent 40px);
+    }
+    
+    .list.chat::-webkit-scrollbar {
+      width: 6px;
+    }
+    
+    .list.chat::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    
+    .list.chat::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 10px;
+    }
+    
+    .list.chat::-webkit-scrollbar-thumb:hover {
+      background: var(--muted);
+    }
+    
+    .row { 
+      display: flex; 
+      animation: slideIn .3s ease;
+    }
+    
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .row.in { justify-content: flex-start; }
+    .row.out { justify-content: flex-end; }
+    
+    .bubble { 
+      max-width: 70%; 
+      border-radius: 18px; 
+      padding: 12px 16px; 
+      line-height: 1.4; 
+      box-shadow: var(--shadow);
+      word-wrap: break-word;
+    }
+    
+    .bubble.in { 
+      background: #f0f0f0;
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+    
+    .bubble.out { 
+      background: var(--primary);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    
+    body.instagram .bubble.out {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+    }
+    
+    .meta-line { 
+      margin-top: 6px; 
+      font-size: 11px; 
+      opacity: .75; 
+      display: flex; 
+      gap: 8px; 
+    }
+    
+    .sender { 
+      font-weight: 700; 
+    }
+    
+    .empty { 
+      color: var(--muted); 
+      font-size: 14px; 
+      margin: 20px 0; 
+      text-align: center;
+      padding: 40px 20px;
+    }
+    
+    #composer {
+      margin-top: 16px !important;
+      padding-top: 16px;
+      border-top: 2px solid var(--border);
+    }
+    
+    #composerInput {
+      flex: 1;
+    }
+    
+    .footer { 
+      text-align: center; 
+      font-size: 12px; 
+      color: var(--muted); 
+      margin-top: 20px; 
+    }
+    
+    a { 
+      color: var(--primary); 
+      text-decoration: none; 
+      font-weight: 600;
+      transition: opacity .2s ease;
+    }
+    
+    a:hover {
+      opacity: .8;
+    }
+    
+    /* Platform indicator badge */
+    .platform-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin-left: 8px;
+    }
+    
+    body.facebook .platform-badge {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+    
+    body.instagram .platform-badge {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Messages Viewer<span id="platformBadge" class="platform-badge">Facebook</span></h1>
+      <div id="igProfileHeader" style="display:none; margin-bottom:16px;"></div>
+      <div class="toolbar">
+        <label for="platform" style="font-weight:600;">Platform:</label>
+        <select id="platform" aria-label="Select platform">
+          <option value="facebook">Facebook Messenger</option>
+          <option value="instagram">Instagram Direct</option>
+        </select>
+        <button id="refreshBtn" class="primary" type="button" title="Fetch now">🔄 Refresh</button>
+        <button id="autoRefreshBtn" class="secondary" type="button" title="Toggle auto-refresh" onclick="toggleAutoRefresh()">▶ Auto (5s)</button>
+        <span id="fetchStatus" class="status" aria-live="polite"></span>
+        <span style="margin-left:auto"></span>
+        <a href="agent.html" title="Back to agent">← Back to Agent</a>
+      </div>
+      <div id="tabs" class="tabs" aria-label="Conversations"></div>
+      <div id="list" class="list chat"></div>
+      <div id="composer" class="toolbar" style="margin-top:12px; gap:8px;">
+        <input id="composerInput" type="text" placeholder="Type a message..." style="flex:1; padding:10px 12px; border:1px solid var(--border); border-radius:10px;" />
+        <button id="sendBtn" class="primary" type="button">Send</button>
+      </div>
+      <div id="sendStatus" class="status" aria-live="polite"></div>
+      
+    </div>
+  </div>
+
+  <script>
+    // Configure your n8n webhooks here
+    const FB_URL = 'https://n8n.srv902523.hstgr.cloud/webhook/get-mesg-fb';
+    const IG_URL = 'https://n8n.srv902523.hstgr.cloud/webhook/get-mesg-ig';
+
+    const platformSel = document.getElementById('platform');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const autoRefreshBtn = document.getElementById('autoRefreshBtn');
+    const platformBadge = document.getElementById('platformBadge');
+  const tabsEl = document.getElementById('tabs');
+  const listEl = document.getElementById('list');
+  const composer = document.getElementById('composer');
+  const composerInput = document.getElementById('composerInput');
+  const sendBtn = document.getElementById('sendBtn');
+  const sendStatus = document.getElementById('sendStatus');
+    const fetchStatus = document.getElementById('fetchStatus');
+
+  // LocalStorage keys
+  const LS_PAGE_TOKEN = 'facebook_selected_page_access_token';
+  const LS_PAGE_ID = 'facebook_selected_page_id';
+  const LS_PAGE_NAME = 'facebook_selected_page_name';
+  const LS_IG_ID = 'facebook_selected_instagram_id';
+  const LS_IG_USERNAME = 'facebook_selected_instagram_username';
+  
+  // State for conversations
+  let currentUserId = null; // selected conversation id
+  let normalizedMessages = []; // flat messages (normalized)
+  let currentCreds = null; // { token, pageId, accountId }
+  let igProfileData = null; // Instagram profile info
+  let fbPageData = null; // Facebook Page info
+  
+  // Auto-refresh state
+  let autoRefreshTimer = null;
+  let autoRefreshEnabled = false;
+  const AUTO_REFRESH_INTERVAL = 5000; // 5 seconds
+
+    function escapeHtml(s='') { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c])); }
+    function fmtTime(iso){ try{ return new Date(iso).toLocaleString(); }catch(_){ return iso || ''; } }
+
+  function getEndpoint(){ return platformSel.value === 'instagram' ? IG_URL : FB_URL; }
+  
+  function updateTheme(){
+    const platform = platformSel.value;
+    document.body.className = platform;
+    platformBadge.textContent = platform === 'facebook' ? 'Facebook' : 'Instagram';
+    composerInput.placeholder = platform === 'facebook' ? 'Type a message...' : 'Send a message...';
+    updateIGProfileHeader();
+  }
+  
+  function toggleAutoRefresh() {
+    autoRefreshEnabled = !autoRefreshEnabled;
+    
+    if (autoRefreshEnabled) {
+      // Start auto-refresh
+      autoRefreshBtn.textContent = '⏸ Auto (5s)';
+      autoRefreshBtn.classList.remove('secondary');
+      autoRefreshBtn.classList.add('primary');
+      startAutoRefresh();
+    } else {
+      // Stop auto-refresh
+      autoRefreshBtn.textContent = '▶ Auto (5s)';
+      autoRefreshBtn.classList.remove('primary');
+      autoRefreshBtn.classList.add('secondary');
+      stopAutoRefresh();
+    }
+  }
+  
+  function startAutoRefresh() {
+    stopAutoRefresh(); // Clear any existing timer
+    autoRefreshTimer = setInterval(() => {
+      fetchMessages();
+    }, AUTO_REFRESH_INTERVAL);
+  }
+  
+  function stopAutoRefresh() {
+    if (autoRefreshTimer) {
+      clearInterval(autoRefreshTimer);
+      autoRefreshTimer = null;
+    }
+  }
+  
+  async function loadInstagramProfile(){
+    const igId = localStorage.getItem(LS_IG_ID);
+    const pageToken = localStorage.getItem(LS_PAGE_TOKEN);
+    
+    if(!igId || !pageToken) return null;
+    
+    try {
+      const url = `https://graph.facebook.com/v20.0/${igId}?fields=username,name,profile_picture_url,followers_count,follows_count,media_count&access_token=${encodeURIComponent(pageToken)}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      
+      if(res.ok && !data.error) {
+        return data;
+      }
+    } catch(e) {
+      console.warn('Failed to load IG profile:', e);
+    }
+    return null;
+  }
+  
+  async function loadFacebookPage(){
+    const pageId = localStorage.getItem(LS_PAGE_ID);
+    const pageToken = localStorage.getItem(LS_PAGE_TOKEN);
+    const pageName = localStorage.getItem(LS_PAGE_NAME);
+    
+    if(!pageId || !pageToken) return null;
+    
+    try {
+      const url = `https://graph.facebook.com/v20.0/${pageId}?fields=name,picture.width(200).height(200),fan_count,category,about&access_token=${encodeURIComponent(pageToken)}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      
+      if(res.ok && !data.error) {
+        return {
+          name: data.name || pageName,
+          picture_url: data.picture?.data?.url || null,
+          fan_count: data.fan_count,
+          category: data.category,
+          about: data.about
+        };
+      }
+    } catch(e) {
+      console.warn('Failed to load FB Page:', e);
+    }
+    return null;
+  }
+  
+  function updateIGProfileHeader(){
+    const header = document.getElementById('igProfileHeader');
+    const platform = platformSel.value;
+    
+    if(platform === 'instagram' && igProfileData) {
+      const { username, name, profile_picture_url, followers_count, follows_count, media_count } = igProfileData;
+      
+      header.innerHTML = `
+        <div style="background: linear-gradient(135deg, #833ab4 0%, #fd1d1d 50%, #fcb045 100%); border-radius: 16px; padding: 2px;">
+          <div style="background: white; border-radius: 14px; padding: 16px; display: flex; align-items: center; gap: 16px;">
+            ${profile_picture_url ? `<img src="${escapeHtml(profile_picture_url)}" alt="Profile" style="width: 64px; height: 64px; border-radius: 50%; border: 3px solid #e1306c;" />` : '<div style="width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, #833ab4, #e1306c); display: flex; align-items: center; justify-content: center; font-size: 32px;">📷</div>'}
+            <div style="flex: 1;">
+              <div style="font-weight: 700; font-size: 18px; color: #262626; display: flex; align-items: center; gap: 8px;">
+                @${escapeHtml(username || 'unknown')}
+                <span style="background: linear-gradient(135deg, #833ab4, #fd1d1d, #fcb045); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size: 20px;">✓</span>
+              </div>
+              ${name && name !== username ? `<div style="font-size: 14px; color: #8e8e8e; margin-top: 2px;">${escapeHtml(name)}</div>` : ''}
+              <div style="display: flex; gap: 16px; margin-top: 8px; font-size: 13px; color: #262626;">
+                ${media_count !== undefined ? `<span><b>${media_count.toLocaleString()}</b> posts</span>` : ''}
+                ${followers_count !== undefined ? `<span><b>${followers_count.toLocaleString()}</b> followers</span>` : ''}
+                ${follows_count !== undefined ? `<span><b>${follows_count.toLocaleString()}</b> following</span>` : ''}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      header.style.display = 'block';
+    } else if(platform === 'facebook' && fbPageData) {
+      const { name, picture_url, fan_count, category, about } = fbPageData;
+      
+      header.innerHTML = `
+        <div style="background: linear-gradient(135deg, #0084ff 0%, #1877f2 100%); border-radius: 16px; padding: 2px;">
+          <div style="background: white; border-radius: 14px; padding: 16px; display: flex; align-items: center; gap: 16px;">
+            ${picture_url ? `<img src="${escapeHtml(picture_url)}" alt="Page" style="width: 64px; height: 64px; border-radius: 50%; border: 3px solid #1877f2;" />` : '<div style="width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, #0084ff, #1877f2); display: flex; align-items: center; justify-content: center; font-size: 32px; color: white;">📘</div>'}
+            <div style="flex: 1;">
+              <div style="font-weight: 700; font-size: 18px; color: #262626; display: flex; align-items: center; gap: 8px;">
+                ${escapeHtml(name || 'Page')}
+                <span style="color: #1877f2; font-size: 20px;">✓</span>
+              </div>
+              ${category ? `<div style="font-size: 13px; color: #8e8e8e; margin-top: 2px;">${escapeHtml(category)}</div>` : ''}
+              <div style="display: flex; gap: 16px; margin-top: 8px; font-size: 13px; color: #262626;">
+                ${fan_count !== undefined ? `<span><b>${fan_count.toLocaleString()}</b> likes</span>` : ''}
+              </div>
+              ${about ? `<div style="font-size: 12px; color: #65676b; margin-top: 6px; line-height: 1.3;">${escapeHtml(about.substring(0, 120))}${about.length > 120 ? '...' : ''}</div>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+      header.style.display = 'block';
+    } else {
+      header.style.display = 'none';
+    }
+  }
+
+    function normalize(items){
+      const platform = platformSel.value;
+      if(!Array.isArray(items)) return [];
+      return items.map(x => {
+        // Business IDs - try multiple field names
+        const businessId = x.account_id || x.page_id || x.pageid_send || null;
+        
+        // Sender/recipient IDs - try multiple field names
+        const senderId = x.sender_id || x.sender || x.from?.id || x.id || null;
+        const recipientId = x.recipient_id || x.recipient || x.to?.id || null;
+
+        // Determine if message is outgoing (from business) or incoming (from client)
+        let outgoing = false;
+        if (businessId && senderId && String(senderId) === String(businessId)) {
+          outgoing = true;
+        } else if (businessId && recipientId && String(recipientId) !== String(businessId)) {
+          outgoing = true;
+        } else if (senderId && recipientId && businessId) {
+          // If sender matches business, it's outgoing
+          outgoing = String(senderId) === String(businessId);
+        }
+
+        // Determine counterparty id (the user we are chatting with)
+        let counterpartyId = null;
+        if (outgoing) {
+          // If we sent it, counterparty is recipient
+          counterpartyId = recipientId || (senderId !== businessId ? senderId : null);
+        } else {
+          // If they sent it, counterparty is sender
+          counterpartyId = senderId || recipientId;
+        }
+        
+        // If no business ID, try to infer from message structure
+        if (!counterpartyId && senderId && recipientId) {
+          counterpartyId = senderId; // Default to sender as counterparty
+        }
+
+        // Choose a human label for the counterparty (tab title)
+        const counterpartyLabel = platform === 'facebook'
+          ? (x.first_name || x.username || x.name || counterpartyId || 'Unknown')
+          : (x.username || x.first_name || x.name || counterpartyId || 'Unknown');
+
+        return {
+          id: counterpartyId || 'unknown',
+          sender: counterpartyLabel,
+          content: x.content || x.text || x.message || '',
+          created_at: x.created_at || x.timestamp || new Date().toISOString(),
+          outgoing,
+          // carry through raw identifiers and token for sending later
+          page_id: x.page_id || null,
+          account_id: x.account_id || null,
+          access_token: x.access_token || null,
+          pageid_send: x.pageid_send || x.ig_send_id || null,
+          sender_id: senderId,
+          recipient_id: recipientId,
+          // Debug info
+          _businessId: businessId,
+          _raw: x
+        };
+      });
+    }
+
+    function groupByUser(messages){
+      const groups = new Map();
+      for(const m of messages){
+        if(!groups.has(m.id)) {
+          groups.set(m.id, { id: m.id, sender: m.sender, messages: [] });
+        } else {
+          // Update sender label if current message has a better one (prefer incoming messages with username)
+          const existing = groups.get(m.id);
+          if (!m.outgoing && m.sender && m.sender !== 'Unknown' && m.sender !== m.id) {
+            existing.sender = m.sender;
+          }
+        }
+        groups.get(m.id).messages.push(m);
+      }
+      return Array.from(groups.values()).map(g => ({
+        ...g,
+        // newest first within each group
+        messages: g.messages.slice().sort((a,b)=> new Date(b.created_at) - new Date(a.created_at)),
+        latestAt: g.messages.reduce((max, m) => Math.max(max, +new Date(m.created_at||0)), 0)
+      })).sort((a,b)=> b.latestAt - a.latestAt);
+    }
+
+    function renderTabs(groups){
+      tabsEl.innerHTML = '';
+      if(groups.length === 0){ return; }
+      for(const g of groups){
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tab' + (g.id === currentUserId ? ' active' : '');
+        btn.textContent = `${g.sender} (${g.messages.length})`;
+        btn.onclick = () => { currentUserId = g.id; renderMessagesFor(groups, currentUserId); };
+        tabsEl.appendChild(btn);
+      }
+    }
+
+    function renderMessagesFor(groups, userId){
+      listEl.innerHTML = '';
+      const group = groups.find(g => g.id === userId) || null;
+      if(!group){
+        const d = document.createElement('div');
+        d.className = 'empty';
+        d.textContent = 'No messages yet. Waiting for new ones...';
+        listEl.appendChild(d);
+        composer.style.display = 'none';
+        return;
+      }
+      // Determine credentials for sending (prefer latest message with token & page/account id)
+      currentCreds = resolveCredentials(group.messages);
+      updateComposerAvailability();
+      for(const m of group.messages){
+        const row = document.createElement('div');
+        const rowClass = m.outgoing ? 'row out' : 'row in';
+        row.className = rowClass;
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble ' + (m.outgoing ? 'out' : 'in');
+        const who = m.outgoing ? 'You' : group.sender;
+        bubble.innerHTML = `
+          <div>${escapeHtml(m.content)}</div>
+          <div class="meta-line"><span class="sender">${escapeHtml(who)}</span><span class="time">${escapeHtml(fmtTime(m.created_at))}</span></div>
+        `;
+        row.appendChild(bubble);
+        listEl.appendChild(row);
+      }
+      // Auto-scroll to top (newest first already) — if you prefer bottom, set scrollTop = scrollHeight
+      listEl.scrollTop = 0;
+      // Update active tab class
+      const buttons = tabsEl.querySelectorAll('.tab');
+      buttons.forEach(b => b.classList.remove('active'));
+      const active = Array.from(buttons).find(b => b.textContent.startsWith(group.sender));
+      if(active) active.classList.add('active');
+    }
+
+    function resolveCredentials(msgs){
+      // Pick the first message that has access_token and any usable sender id (pageId, accountId, or pageid_send)
+      for(const m of msgs){
+        if(m.access_token && (m.page_id || m.account_id || m.pageid_send)){
+          return { token: m.access_token, pageId: m.page_id || null, accountId: m.account_id || null, igSendId: m.pageid_send || null };
+        }
+      }
+      return null;
+    }
+
+    function updateComposerAvailability(){
+      const platform = platformSel.value;
+      const hasFb = currentCreds && currentCreds.pageId;
+      const igId = currentCreds && (currentCreds.igSendId || currentCreds.accountId);
+      const hasIg = !!igId;
+      if((platform === 'facebook' && hasFb) || (platform === 'instagram' && hasIg)){
+        composer.style.display = '';
+        sendBtn.disabled = false;
+        composerInput.disabled = false;
+        sendStatus.textContent = platform === 'facebook' ? `Ready to send as Page ${currentCreds.pageId}` : `Ready to send as IG ${igId}`;
+      } else {
+        composer.style.display = '';
+        sendBtn.disabled = true;
+        composerInput.disabled = true;
+        sendStatus.textContent = 'Sending unavailable: missing credentials in recent messages.';
+      }
+    }
+
+    async function sendMessage(){
+      const text = (composerInput.value || '').trim();
+      if(!text) return;
+      const platform = platformSel.value;
+      if(!currentCreds){ sendStatus.textContent = 'Missing credentials.'; return; }
+      // Find current group data again
+      const groups = groupByUser(normalizedMessages);
+      const group = groups.find(g => g.id === currentUserId);
+      if(!group){ sendStatus.textContent = 'No conversation selected.'; return; }
+
+      try{
+        sendBtn.disabled = true; composerInput.disabled = true;
+        sendStatus.textContent = 'Sending...';
+        
+        const senderId = platform === 'facebook' 
+          ? currentCreds.pageId 
+          : (currentCreds.igSendId || currentCreds.accountId);
+        
+        if(!senderId){ throw new Error('Missing sender id'); }
+        
+        // Step 1: Send message directly to Meta Graph API
+        const graphUrl = `https://graph.facebook.com/v23.0/${encodeURIComponent(senderId)}/messages`;
+        const graphBody = {
+          recipient: { id: group.id },
+          message: { text }
+        };
+        
+        const graphRes = await fetch(graphUrl, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${currentCreds.token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(graphBody)
+        });
+        
+        if(!graphRes.ok){ 
+          const errText = await graphRes.text();
+          throw new Error('Meta API error: ' + (errText || 'Send failed')); 
+        }
+        
+        sendStatus.textContent = 'Sent to Meta. Saving...';
+        
+        // Step 2: Call n8n webhook to save to database
+        const saveWebhook = platform === 'facebook' 
+          ? 'https://n8n.srv902523.hstgr.cloud/webhook/save-send-text-fb'
+          : 'https://n8n.srv902523.hstgr.cloud/webhook/save-send-text-ig';
+        
+        const payload = {
+          sender_id: senderId,
+          recipient_id: group.id,
+          text: text,
+          access_token: currentCreds.token,
+          page_id: currentCreds.pageId || null,
+          account_id: currentCreds.accountId || null,
+          pageid_send: currentCreds.igSendId || null
+        };
+        
+        const saveRes = await fetch(saveWebhook, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        
+        if(!saveRes.ok){ 
+          const errText = await saveRes.text();
+          console.warn('Database save failed:', errText);
+          // Don't throw - message was already sent to Meta
+        }
+        
+        // Step 3: Refresh messages from database to get the saved message
+        composerInput.value = '';
+        sendStatus.textContent = 'Sent. Refreshing...';
+        await fetchMessages();
+        sendStatus.textContent = 'Sent successfully.';
+        
+      }catch(e){
+        sendStatus.textContent = 'Error sending: ' + (e.message || e);
+      } finally {
+        sendBtn.disabled = false; composerInput.disabled = false;
+      }
+    }
+
+    async function fetchMessages(){
+      const url = getEndpoint();
+      fetchStatus.textContent = 'Fetching...';
+      try{
+        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+        const data = await res.json().catch(() => []);
+        const arr = Array.isArray(data) ? data : (Array.isArray(data.data) ? data.data : []);
+        // newest first
+        normalizedMessages = normalize(arr);
+        const groups = groupByUser(normalizedMessages);
+        // preserve selection if possible; otherwise choose first group
+        if(!currentUserId || !groups.some(g=>g.id===currentUserId)){
+          currentUserId = groups[0]?.id || null;
+        }
+        renderTabs(groups);
+        renderMessagesFor(groups, currentUserId);
+        fetchStatus.textContent = 'Last update: ' + new Date().toLocaleTimeString();
+      }catch(e){
+        fetchStatus.textContent = 'Error: ' + (e.message || e);
+      }
+    }
+
+    platformSel.addEventListener('change', () => {
+      updateTheme();
+      fetchMessages();
+    });
+    refreshBtn.addEventListener('click', fetchMessages);
+    sendBtn.addEventListener('click', sendMessage);
+    composerInput.addEventListener('keydown', (e)=>{ if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendMessage(); } });
+    
+    // Stop auto-refresh when leaving page
+    window.addEventListener('beforeunload', stopAutoRefresh);
+
+    // Initial setup and fetch on load
+    async function init() {
+      // Load both profiles in parallel
+      [igProfileData, fbPageData] = await Promise.all([
+        loadInstagramProfile(),
+        loadFacebookPage()
+      ]);
+      updateTheme();
+      fetchMessages();
+    }
+    
+    init();
+  </script>
+</body>
+</html>

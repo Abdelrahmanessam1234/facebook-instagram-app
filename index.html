@@ -67,7 +67,7 @@
     const APP_ID = '792457677095890';
     const GRAPH_API_VERSION = 'v20.0';
     // Scopes aligned with working example order
-    const SCOPES = ['pages_manage_metadata','pages_show_list','instagram_basic','instagram_manage_messages','business_management','pages_read_engagement','pages_messaging'];
+    const SCOPES = ['pages_manage_metadata','pages_show_list','instagram_manage_messages','business_management','pages_read_engagement','pages_messaging','instagram_basic'];
   const LS_USER_TOKEN='facebook_user_access_token', LS_PAGE_ID='facebook_selected_page_id', LS_PAGE_TOKEN='facebook_selected_page_access_token', LS_PAGE_NAME='facebook_selected_page_name';
   // Instagram localStorage keys for selected connected IG account
   const LS_IG_ID='facebook_selected_instagram_id', LS_IG_USERNAME='facebook_selected_instagram_username';
@@ -124,14 +124,42 @@
         const igObj=d.connected_instagram_account||d.instagram_business_account;
         if(!igObj){ container.textContent='ℹ️ No connected Instagram account.'; return; }
         const igId=igObj.id;
-        // Fetch username
-        let username='';
+        // Fetch Instagram profile details with instagram_basic scope
+        let username='', name='', profilePic='';
         try{
-          const r2=await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${igId}?fields=username,name&access_token=${encodeURIComponent(pageToken)}`);
+          const r2=await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${igId}?fields=username,name,profile_picture_url&access_token=${encodeURIComponent(pageToken)}`);
           const d2=await r2.json();
-          if(r2.ok && !d2.error){ username=d2.username||d2.name||''; }
+          if(r2.ok && !d2.error){ 
+            username=d2.username||'';
+            name=d2.name||'';
+            profilePic=d2.profile_picture_url||'';
+          }
         }catch(_){ /* ignore username errors */ }
-        container.innerHTML=`✅ Connected Instagram Account: <code>${escapeHtml(igId)}</code>${username?` (<b>${escapeHtml(username)}</b>)`:''} <button class="small secondary" style="margin-left:6px;" onclick="copyToken('${escapeHtml(igId)}')" title="Copy Instagram User ID">Copy IG ID</button>`;
+        
+        // Create a highlighted Instagram profile card
+        const igCard = `
+          <div style="background: linear-gradient(135deg, #833ab4 0%, #fd1d1d 50%, #fcb045 100%); border-radius: 12px; padding: 2px; margin-top: 10px;">
+            <div style="background: white; border-radius: 10px; padding: 12px; display: flex; align-items: center; gap: 12px;">
+              ${profilePic ? `<img src="${escapeHtml(profilePic)}" alt="IG Profile" style="width: 50px; height: 50px; border-radius: 50%; border: 2px solid #e1306c;" />` : '<div style="width: 50px; height: 50px; border-radius: 50%; background: linear-gradient(135deg, #833ab4, #e1306c); display: flex; align-items: center; justify-content: center; font-size: 24px;">📷</div>'}
+              <div style="flex: 1;">
+                <div style="font-weight: 700; font-size: 14px; color: #262626; display: flex; align-items: center; gap: 6px;">
+                  <span style="background: linear-gradient(135deg, #833ab4, #fd1d1d, #fcb045); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">✓</span>
+                  Instagram Connected
+                </div>
+                <div style="font-size: 13px; color: #8e8e8e; margin-top: 2px;">
+                  ${username ? `@${escapeHtml(username)}` : ''}${name && name !== username ? ` • ${escapeHtml(name)}` : ''}
+                </div>
+                <div style="font-size: 11px; color: #8e8e8e; margin-top: 4px; font-family: monospace;">
+                  ID: ${escapeHtml(igId)}
+                  <button class="small secondary" style="margin-left: 6px; padding: 4px 8px; font-size: 10px;" onclick="copyToken('${escapeHtml(igId)}')" title="Copy Instagram User ID">Copy</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+        
+        container.innerHTML = igCard;
+        
         // Update the Open in Agent button to include IG details
         const btn=document.getElementById(`open-agent-${pageId}`);
         if(btn){

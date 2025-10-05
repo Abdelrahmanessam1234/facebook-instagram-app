@@ -58,6 +58,7 @@
       <div class="mini">Your message plus the Page token will be POSTed to the configured webhook.</div>
       <div class="actions-row">
         <button id="sendBtn" onclick="sendToAI()" disabled>Send to AI</button>
+        <button class="info" onclick="openMessages()" id="messagesBtn" disabled style="background:#9c27b0;">💬 View Messages</button>
   <!-- <button class="secondary" onclick="copyToken()" id="copyTokenBtn" disabled>Copy Page Token</button> -->
       </div>
     </section>
@@ -168,13 +169,20 @@
   // Mask/hide token in UI by commenting out token display
   div.innerHTML = `✅ <b>Page Token Loaded</b><br><small>${escapeHtml(PAGE_NAME || 'Page')} — ID: ${escapeHtml(PAGE_ID || '')}</small>`+igLine+
   `<!-- <div class='token-box' style='margin-top:10px;'>${escapeHtml(PAGE_TOKEN)}</div> -->`;
-        document.getElementById('copyTokenBtn').disabled = false;
+        const copyBtn = document.getElementById('copyTokenBtn');
+        const messagesBtn = document.getElementById('messagesBtn');
+        if(copyBtn) copyBtn.disabled = false;
+        if(messagesBtn) messagesBtn.disabled = false;
         checkSendAvailability();
       } else {
         div.className = 'status bad';
         div.innerHTML = '❌ No Token Found. Go back and select a Page.';
-        document.getElementById('copyTokenBtn').disabled = true;
-        document.getElementById('sendBtn').disabled = true;
+        const copyBtn = document.getElementById('copyTokenBtn');
+        const sendBtn = document.getElementById('sendBtn');
+        const messagesBtn = document.getElementById('messagesBtn');
+        if(copyBtn) copyBtn.disabled = true;
+        if(sendBtn) sendBtn.disabled = true;
+        if(messagesBtn) messagesBtn.disabled = true;
       }
 
       container.appendChild(div);
@@ -257,6 +265,14 @@
   localStorage.removeItem(LS_IG_ID);
   localStorage.removeItem(LS_IG_USERNAME);
       renderTokenStatus();
+    }
+
+    function openMessages() {
+      if (!PAGE_TOKEN) {
+        alert('No page token available. Please go back and select a page.');
+        return;
+      }
+      window.location.href = 'messages.html';
     }
 
     function escapeHtml(str='') {
