@@ -217,6 +217,11 @@
       to { opacity: 1; transform: translateY(0); }
     }
     
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    
     .row.in { justify-content: flex-start; }
     .row.out { justify-content: flex-end; }
     
@@ -243,6 +248,44 @@
     
     body.instagram .bubble.out {
       background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+    }
+    
+    .bubble {
+      position: relative;
+    }
+    
+    .bubble:hover .ai-hover-btn {
+      display: block;
+    }
+    
+    .ai-hover-btn {
+      display: none;
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: 2px solid white;
+      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+      cursor: pointer;
+      font-size: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      transition: transform 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+    
+    .ai-hover-btn:hover {
+      transform: scale(1.1);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    
+    .ai-hover-btn:active {
+      transform: scale(0.95);
     }
     
     .meta-line { 
@@ -340,6 +383,9 @@
         <button id="sendBtn" class="primary" type="button">Send</button>
       </div>
       <div id="sendStatus" class="status" aria-live="polite"></div>
+      <div id="aiTypingIndicator" style="display:none; margin-top:8px; padding:10px; background:#f0f0f0; border-radius:10px; font-size:13px; color:#555;">
+        <span style="animation: pulse 1.5s infinite;">🤖 AI Agent is typing...</span>
+      </div>
       
     </div>
   </div>
@@ -379,6 +425,9 @@
   let autoRefreshTimer = null;
   let autoRefreshEnabled = false;
   const AUTO_REFRESH_INTERVAL = 5000; // 5 seconds
+  
+  // AI Agent state
+  const AI_HOVER_WEBHOOK_URL = 'https://n8n.srv902523.hstgr.cloud/webhook/respond-with-AI-hover';
 
     function escapeHtml(s='') { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c])); }
     function fmtTime(iso){ try{ return new Date(iso).toLocaleString(); }catch(_){ return iso || ''; } }
@@ -644,7 +693,12 @@
         const bubble = document.createElement('div');
         bubble.className = 'bubble ' + (m.outgoing ? 'out' : 'in');
         const who = m.outgoing ? 'You' : group.sender;
+        
+        // Add AI hover button only for incoming messages
+        const aiHoverBtn = !m.outgoing ? `<button class="ai-hover-btn" onclick="respondWithAIHover('${escapeHtml(m.content).replace(/'/g, "&#39;")}', '${userId}')" title="Respond with AI">🤖</button>` : '';
+        
         bubble.innerHTML = `
+          ${aiHoverBtn}
           <div>${escapeHtml(m.content)}</div>
           <div class="meta-line"><span class="sender">${escapeHtml(who)}</span><span class="time">${escapeHtml(fmtTime(m.created_at))}</span></div>
         `;
@@ -675,6 +729,7 @@
       const hasFb = currentCreds && currentCreds.pageId;
       const igId = currentCreds && (currentCreds.igSendId || currentCreds.accountId);
       const hasIg = !!igId;
+      
       if((platform === 'facebook' && hasFb) || (platform === 'instagram' && hasIg)){
         composer.style.display = '';
         sendBtn.disabled = false;
@@ -800,6 +855,66 @@
     refreshBtn.addEventListener('click', fetchMessages);
     sendBtn.addEventListener('click', sendMessage);
     composerInput.addEventListener('keydown', (e)=>{ if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendMessage(); } });
+    
+    async function respondWithAIHover(messageContent, customerId) {
+      if (!currentCreds) {
+        alert('No credentials available. Please select a conversation first.');
+        return;
+      }
+      
+      const platform = platformSel.value;
+      
+      try {
+        // Show typing indicator
+        const typingIndicator = document.getElementById('aiTypingIndicator');
+        if (typingIndicator) typingIndicator.style.display = 'block';
+        sendStatus.textContent = 'AI Agent is typing...';
+        
+        // Prepare payload for AI hover webhook
+        const senderId = platform === 'facebook' 
+          ? currentCreds.pageId 
+          : (currentCreds.igSendId || currentCreds.accountId);
+        
+        const payload = {
+          access_token: currentCreds.token,
+          page_id: currentCreds.pageId || null,
+          account_id: currentCreds.accountId || null,
+          pageid_send: currentCreds.igSendId || null,
+          type: platform, // 'facebook' or 'instagram'
+          message: messageContent,
+          customer_id: customerId,
+          sender_id: senderId
+        };
+        
+        // POST to AI hover webhook
+        const res = await fetch(AI_HOVER_WEBHOOK_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        
+        if (!res.ok) {
+          throw new Error(`AI hover webhook returned ${res.status}: ${await res.text()}`);
+        }
+        
+        // Wait a moment for the AI to process and send the response
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        
+        // Hide typing indicator
+        if (typingIndicator) typingIndicator.style.display = 'none';
+        
+        // Refresh messages to show AI response
+        sendStatus.textContent = 'AI responded. Refreshing...';
+        await fetchMessages();
+        sendStatus.textContent = 'AI response sent successfully.';
+        
+      } catch (e) {
+        console.error('AI hover error:', e);
+        sendStatus.textContent = 'AI error: ' + (e.message || e);
+        const typingIndicator = document.getElementById('aiTypingIndicator');
+        if (typingIndicator) typingIndicator.style.display = 'none';
+      }
+    }
     
     // Stop auto-refresh when leaving page
     window.addEventListener('beforeunload', stopAutoRefresh);
