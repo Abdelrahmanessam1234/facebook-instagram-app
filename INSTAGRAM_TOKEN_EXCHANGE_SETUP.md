@@ -168,7 +168,7 @@ curl -X POST https://n8n.srv902523.hstgr.cloud/webhook/instagram-token-exchange 
     "code": "TEST_CODE",
     "client_id": "683573637546098",
     "client_secret": "5dd4b478cc648f791807d0d79f0bc10a",
-    "redirect_uri": "https://94ca3fe9e6ec.ngrok-free.app/instagram-login.html",
+    "redirect_uri": "https://apps.aisuperheros.tech/instagram-login.html",
     "grant_type": "authorization_code"
   }'
 ```

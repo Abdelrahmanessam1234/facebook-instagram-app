@@ -307,8 +307,8 @@
         📷 Login with Instagram Business
       </button>
       
-      <!-- Alternative: Direct embed URL link (same result as button above) -->
-      <!-- <a href="https://www.instagram.com/oauth/authorize?force_reauth=true&client_id=683573637546098&redirect_uri=https://94ca3fe9e6ec.ngrok-free.app/instagram-login.html&response_type=code&scope=instagram_business_basic%2Cinstagram_business_manage_comments%2Cinstagram_business_manage_messages" style="display:block;text-align:center;margin-top:12px;color:var(--primary);text-decoration:none;font-size:13px;">Or click here for direct login</a> -->
+  <!-- Alternative: Direct embed URL link (same result as button above) -->
+  <!-- <a href="https://www.instagram.com/oauth/authorize?force_reauth=true&client_id=683573637546098&redirect_uri=https://apps.aisuperheros.tech/instagram-login.html&response_type=code&scope=instagram_business_basic%2Cinstagram_business_manage_comments%2Cinstagram_business_manage_messages" style="display:block;text-align:center;margin-top:12px;color:var(--primary);text-decoration:none;font-size:13px;">Or click here for direct login</a> -->
       
       <p style="margin-top: 16px; font-size: 12px; text-align: center; color: #888;">
         You'll be redirected to Instagram to authorize access.
@@ -327,9 +327,6 @@
         </button>
         <button onclick="openAgent()" id="agentBtn" disabled>
           🤖 Open Agent →
-        </button>
-        <button onclick="openComments()" id="commentsBtn" disabled style="background: #9c27b0;">
-          💬 View Comments →
         </button>
       </div>
       
@@ -354,7 +351,7 @@
     // TODO: Replace these with your Instagram App credentials from Meta App Dashboard
     const INSTAGRAM_APP_ID = '683573637546098'; // Your Instagram App ID (NOT Facebook App ID)
     const INSTAGRAM_APP_SECRET = '5dd4b478cc648f791807d0d79f0bc10a'; // Your Instagram App Secret
-    const REDIRECT_URI = 'https://465b3157d648.ngrok-free.app/instagram-login.html';
+  const REDIRECT_URI = 'https://apps.aisuperheros.tech/instagram-login.html';
     
     // Scopes as specified by the user (3 permissions)
     // Using NEW scope names (old scopes deprecated Jan 27, 2025)
@@ -612,7 +609,6 @@
         refreshBtn.textContent = '✅ Token Ready - Confirm to Enable Auto-Refresh';
         
         document.getElementById('agentBtn').disabled = false;
-        document.getElementById('commentsBtn').disabled = false;
         
         // Schedule auto-refresh
         scheduleTokenAutoRefresh(expiresAt);
@@ -759,7 +755,6 @@
       
       document.getElementById('refreshBtn').disabled = false;
       document.getElementById('agentBtn').disabled = false;
-      document.getElementById('commentsBtn').disabled = false;
     }
     
     /************************************
@@ -927,27 +922,6 @@
       
       // Navigate to agent page
       window.location.href = 'agent.html';
-    }
-    
-    /************************************
-     * NAVIGATE TO COMMENTS PAGE
-     ************************************/
-    
-    function openComments() {
-      const token = longLivedToken || shortLivedToken;
-      
-      if (!token || !igUserId) {
-        alert('No access token available. Please login first.');
-        return;
-      }
-      
-      // Store token and user info for comments page
-      localStorage.setItem('instagram_business_selected_token', token);
-      localStorage.setItem('instagram_business_selected_user_id', igUserId);
-      localStorage.setItem('instagram_business_selected_username', igUsername || '');
-      
-      // Navigate to comments page
-      window.location.href = 'instagram-comments.html';
     }
     
     /************************************
