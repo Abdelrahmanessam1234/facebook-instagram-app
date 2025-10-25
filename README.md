@@ -1,5 +1,26 @@
 # Facebook & Instagram Messaging Demo
 
+## 🆕 NEW: Instagram Business Login
+
+This app now supports **two separate login flows**:
+
+1. **Facebook Login** (Original) - Access Facebook Pages and their connected Instagram accounts
+2. **Instagram Business Login** (New) - Direct login to Instagram Business/Creator accounts
+
+### Instagram Business Login Features:
+- ✅ Direct Instagram Business/Creator account access
+- ✅ Minimal permissions (3 scopes only)
+- ✅ Long-lived tokens (60 days)
+- ✅ Independent from Facebook Page requirements
+- ✅ Simplified authorization flow
+
+📖 **[Instagram Business Login Setup Guide](INSTAGRAM_LOGIN_SETUP.md)**  
+⚡ **[Quick Setup Reference](INSTAGRAM_QUICK_SETUP.md)**
+
+---
+
+# Facebook & Instagram Messaging Demo
+
 A clean, professional demo application for Meta App Review that demonstrates Facebook Page and Instagram messaging integration with an AI agent.
 
 ## 📋 Overview

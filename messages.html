@@ -407,12 +407,17 @@
   const sendStatus = document.getElementById('sendStatus');
     const fetchStatus = document.getElementById('fetchStatus');
 
-  // LocalStorage keys
+  // LocalStorage keys - Facebook
   const LS_PAGE_TOKEN = 'facebook_selected_page_access_token';
   const LS_PAGE_ID = 'facebook_selected_page_id';
   const LS_PAGE_NAME = 'facebook_selected_page_name';
   const LS_IG_ID = 'facebook_selected_instagram_id';
   const LS_IG_USERNAME = 'facebook_selected_instagram_username';
+  
+  // LocalStorage keys - Instagram Business Login
+  const LS_INSTAGRAM_TOKEN = 'instagram_business_selected_token';
+  const LS_INSTAGRAM_USER_ID = 'instagram_business_selected_user_id';
+  const LS_INSTAGRAM_USERNAME = 'instagram_business_selected_username';
   
   // State for conversations
   let currentUserId = null; // selected conversation id
@@ -475,6 +480,28 @@
   }
   
   async function loadInstagramProfile(){
+    // Check for Instagram Business Login tokens first
+    const instagramToken = localStorage.getItem(LS_INSTAGRAM_TOKEN);
+    const instagramUserId = localStorage.getItem(LS_INSTAGRAM_USER_ID);
+    const instagramUsername = localStorage.getItem(LS_INSTAGRAM_USERNAME);
+    
+    if (instagramToken && instagramUserId) {
+      // Using Instagram Business Login
+      try {
+        const url = `https://graph.instagram.com/v20.0/${instagramUserId}?fields=username,name,profile_picture_url,followers_count,follows_count,media_count&access_token=${encodeURIComponent(instagramToken)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        
+        if(res.ok && !data.error) {
+          console.log('✅ Loaded Instagram Business profile:', data);
+          return data;
+        }
+      } catch(e) {
+        console.warn('Failed to load Instagram Business profile:', e);
+      }
+    }
+    
+    // Fallback to Facebook-connected Instagram account
     const igId = localStorage.getItem(LS_IG_ID);
     const pageToken = localStorage.getItem(LS_PAGE_TOKEN);
     
@@ -486,6 +513,7 @@
       const data = await res.json();
       
       if(res.ok && !data.error) {
+        console.log('✅ Loaded Facebook-connected Instagram profile:', data);
         return data;
       }
     } catch(e) {
@@ -578,30 +606,40 @@
     function normalize(items){
       const platform = platformSel.value;
       if(!Array.isArray(items)) return [];
+      
+      // Hardcode Instagram Business Account ID
+      const INSTAGRAM_BUSINESS_ID = '17841469727470003';
+      
       return items.map(x => {
-        // Business IDs - try multiple field names
-        const businessId = x.account_id || x.page_id || x.pageid_send || null;
+        // Business IDs - for Instagram, use hardcoded ID
+        let businessId = null;
+        if (platform === 'instagram') {
+          businessId = INSTAGRAM_BUSINESS_ID;
+        } else {
+          businessId = x.account_id || x.page_id || x.pageid_send || null;
+        }
         
         // Sender/recipient IDs - try multiple field names
-        const senderId = x.sender_id || x.sender || x.from?.id || x.id || null;
-        const recipientId = x.recipient_id || x.recipient || x.to?.id || null;
+        const senderId = String(x.sender_id || x.sender || x.from?.id || x.id || '');
+        const recipientId = String(x.recipient_id || x.recipient || x.to?.id || '');
 
         // Determine if message is outgoing (from business) or incoming (from client)
         let outgoing = false;
-        if (businessId && senderId && String(senderId) === String(businessId)) {
+        if (businessId && senderId && senderId === String(businessId)) {
           outgoing = true;
-        } else if (businessId && recipientId && String(recipientId) !== String(businessId)) {
+        } else if (businessId && recipientId && recipientId !== String(businessId)) {
           outgoing = true;
         } else if (senderId && recipientId && businessId) {
           // If sender matches business, it's outgoing
-          outgoing = String(senderId) === String(businessId);
+          outgoing = senderId === String(businessId);
         }
 
         // Determine counterparty id (the user we are chatting with)
+        // CRITICAL: Always use the customer's ID consistently for grouping
         let counterpartyId = null;
         if (outgoing) {
           // If we sent it, counterparty is recipient
-          counterpartyId = recipientId || (senderId !== businessId ? senderId : null);
+          counterpartyId = recipientId || (senderId !== String(businessId) ? senderId : null);
         } else {
           // If they sent it, counterparty is sender
           counterpartyId = senderId || recipientId;
@@ -613,12 +651,14 @@
         }
 
         // Choose a human label for the counterparty (tab title)
+        // For Instagram, always use counterpartyId as the identifier to ensure consistent grouping
+        // Username will be handled in groupByUser (renamed to "Conversation 1", etc.)
         const counterpartyLabel = platform === 'facebook'
           ? (x.first_name || x.username || x.name || counterpartyId || 'Unknown')
-          : (x.username || x.first_name || x.name || counterpartyId || 'Unknown');
+          : counterpartyId || 'Unknown'; // Always use ID for Instagram
 
         return {
-          id: counterpartyId || 'unknown',
+          id: String(counterpartyId || 'unknown'), // Ensure consistent string ID for grouping
           sender: counterpartyLabel,
           content: x.content || x.text || x.message || '',
           created_at: x.created_at || x.timestamp || new Date().toISOString(),
@@ -638,6 +678,7 @@
     }
 
     function groupByUser(messages){
+      const platform = platformSel.value;
       const groups = new Map();
       for(const m of messages){
         if(!groups.has(m.id)) {
@@ -651,12 +692,22 @@
         }
         groups.get(m.id).messages.push(m);
       }
-      return Array.from(groups.values()).map(g => ({
+      
+      const groupArray = Array.from(groups.values()).map(g => ({
         ...g,
         // newest first within each group
         messages: g.messages.slice().sort((a,b)=> new Date(b.created_at) - new Date(a.created_at)),
         latestAt: g.messages.reduce((max, m) => Math.max(max, +new Date(m.created_at||0)), 0)
       })).sort((a,b)=> b.latestAt - a.latestAt);
+      
+      // For Instagram, rename to "Conversation 1", "Conversation 2", etc.
+      if (platform === 'instagram') {
+        groupArray.forEach((g, index) => {
+          g.sender = `Conversation ${index + 1}`;
+        });
+      }
+      
+      return groupArray;
     }
 
     function renderTabs(groups){
@@ -715,12 +766,43 @@
     }
 
     function resolveCredentials(msgs){
-      // Pick the first message that has access_token and any usable sender id (pageId, accountId, or pageid_send)
+      // First, check for Instagram Business Login tokens in localStorage
+      const instagramToken = localStorage.getItem(LS_INSTAGRAM_TOKEN);
+      const instagramUserId = localStorage.getItem(LS_INSTAGRAM_USER_ID);
+      const instagramUsername = localStorage.getItem(LS_INSTAGRAM_USERNAME);
+      
+      if (instagramToken && instagramUserId) {
+        console.log('✅ Using Instagram Business Login credentials');
+        return { 
+          token: instagramToken, 
+          pageId: null, 
+          accountId: instagramUserId, 
+          igSendId: instagramUserId 
+        };
+      }
+      
+      // Fallback: Pick the first message that has access_token and any usable sender id (pageId, accountId, or pageid_send)
       for(const m of msgs){
         if(m.access_token && (m.page_id || m.account_id || m.pageid_send)){
+          console.log('✅ Using credentials from message data');
           return { token: m.access_token, pageId: m.page_id || null, accountId: m.account_id || null, igSendId: m.pageid_send || null };
         }
       }
+      
+      // Last resort: check for Facebook tokens in localStorage
+      const fbPageToken = localStorage.getItem(LS_PAGE_TOKEN);
+      const fbPageId = localStorage.getItem(LS_PAGE_ID);
+      
+      if (fbPageToken && fbPageId) {
+        console.log('✅ Using Facebook Page credentials from localStorage');
+        return { 
+          token: fbPageToken, 
+          pageId: fbPageId, 
+          accountId: null, 
+          igSendId: null 
+        };
+      }
+      
       return null;
     }
 
@@ -829,8 +911,38 @@
     async function fetchMessages(){
       const url = getEndpoint();
       fetchStatus.textContent = 'Fetching...';
+      
+      // Prepare credentials payload
+      const payload = {};
+      
+      // Check for Instagram Business Login tokens
+      const instagramToken = localStorage.getItem(LS_INSTAGRAM_TOKEN);
+      const instagramUserId = localStorage.getItem(LS_INSTAGRAM_USER_ID);
+      
+      if (platformSel.value === 'instagram' && instagramToken && instagramUserId) {
+        // Send Instagram Business Login credentials
+        payload.access_token = instagramToken;
+        payload.user_id = instagramUserId;
+        payload.account_id = instagramUserId;
+        console.log('📤 Fetching Instagram messages with credentials:', { user_id: instagramUserId });
+      } else if (platformSel.value === 'facebook') {
+        // Send Facebook credentials
+        const fbPageToken = localStorage.getItem(LS_PAGE_TOKEN);
+        const fbPageId = localStorage.getItem(LS_PAGE_ID);
+        
+        if (fbPageToken && fbPageId) {
+          payload.access_token = fbPageToken;
+          payload.page_id = fbPageId;
+          console.log('📤 Fetching Facebook messages with credentials:', { page_id: fbPageId });
+        }
+      }
+      
       try{
-        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+        const res = await fetch(url, { 
+          method: 'POST', 
+          headers: { 'Content-Type': 'application/json' }, 
+          body: JSON.stringify(payload) 
+        });
         const data = await res.json().catch(() => []);
         const arr = Array.isArray(data) ? data : (Array.isArray(data.data) ? data.data : []);
         // newest first

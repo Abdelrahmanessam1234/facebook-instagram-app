@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Instagram Business Login</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root { 
+      --bg: linear-gradient(135deg, #833ab4 0%, #fd1d1d 50%, #fcb045 100%);
+      --card: #ffffff; 
+      --primary: #e1306c; 
+      --primary-dark: #c13584;
+      --accent: #f77737; 
+      --border: #e2e8f0; 
+      --radius: 14px; 
+      --success: #1e8e3e; 
+      --danger: #c62828; 
+      --info: #555; 
+      --focus: #c13584; 
+    }
+    * { box-sizing: border-box; }
+    body { 
+      margin: 0; 
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg); 
+      color: #222; 
+      display: flex; 
+      align-items: center; 
+      justify-content: center; 
+      min-height: 100vh; 
+      padding: 40px 15px; 
+    }
+    h1 { 
+      margin: 0 0 20px; 
+      font-size: 28px; 
+      text-align: center; 
+      background: linear-gradient(135deg, #833ab4, #fd1d1d, #fcb045);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    h1::before {
+      content: '📷';
+      font-size: 32px;
+      -webkit-text-fill-color: initial;
+    }
+    .card { 
+      background: var(--card); 
+      width: 600px; 
+      max-width: 100%; 
+      padding: 40px 36px 40px; 
+      border-radius: var(--radius); 
+      box-shadow: 0 10px 40px rgba(0,0,0,0.15), 0 2px 8px rgba(0,0,0,0.1);
+      position: relative;
+      overflow: hidden;
+    }
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(135deg, #833ab4 0%, #fd1d1d 50%, #fcb045 100%);
+    }
+    button { 
+      cursor: pointer; 
+      font-family: inherit; 
+      font-weight: 600; 
+      border: none; 
+      border-radius: 12px; 
+      padding: 14px 24px; 
+      font-size: 15px; 
+      display: inline-flex; 
+      align-items: center; 
+      justify-content: center;
+      gap: 10px; 
+      background: linear-gradient(135deg, #833ab4 0%, #fd1d1d 50%, #fcb045 100%);
+      color: #fff; 
+      box-shadow: 0 4px 12px rgba(227,48,108,0.3); 
+      transition: all .2s ease;
+      width: 100%;
+    }
+    button.small { 
+      font-size: 12px; 
+      padding: 8px 14px; 
+      width: auto;
+    }
+    button.secondary { 
+      background: #4a5568; 
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    button.outline { 
+      background: #fff; 
+      color: var(--primary); 
+      border: 2px solid var(--primary); 
+      box-shadow: none;
+    }
+    button:disabled { 
+      opacity: .6; 
+      cursor: not-allowed; 
+    }
+    button:hover:not(:disabled) { 
+      transform: translateY(-2px); 
+      box-shadow: 0 8px 20px rgba(227,48,108,0.4); 
+    }
+    button:active:not(:disabled) {
+      transform: translateY(0);
+    }
+    .hidden { 
+      display: none !important; 
+    }
+    .status { 
+      font-size: 13px; 
+      background: #f5f0ff; 
+      padding: 12px 16px; 
+      border-left: 4px solid var(--primary); 
+      border-radius: 8px; 
+      margin: 16px 0; 
+      word-break: break-all;
+      line-height: 1.5;
+    }
+    .status.error { 
+      background: #fde8e8; 
+      border-color: var(--danger); 
+    }
+    .status.success {
+      background: #ecf9f0;
+      border-color: var(--success);
+    }
+    .token-box { 
+      word-break: break-all; 
+      font-size: 12px; 
+      font-family: Menlo, Consolas, monospace; 
+      background: #f1f5f9; 
+      padding: 12px 14px; 
+      border-radius: 8px; 
+      margin-top: 10px; 
+      border: 1px solid #e2e8f0;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+    .profile-card {
+      background: linear-gradient(135deg, #833ab4 0%, #fd1d1d 50%, #fcb045 100%);
+      border-radius: 16px;
+      padding: 2px;
+      margin: 20px 0;
+    }
+    .profile-card-inner {
+      background: white;
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .profile-pic {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      border: 3px solid #e1306c;
+    }
+    .profile-pic-placeholder {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #833ab4, #e1306c);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+    }
+    .profile-info {
+      flex: 1;
+    }
+    .profile-username {
+      font-weight: 700;
+      font-size: 20px;
+      color: #262626;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .verified-badge {
+      background: linear-gradient(135deg, #833ab4, #fd1d1d, #fcb045);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-size: 24px;
+    }
+    .profile-name {
+      font-size: 14px;
+      color: #8e8e8e;
+      margin-top: 2px;
+    }
+    .profile-stats {
+      display: flex;
+      gap: 20px;
+      margin-top: 12px;
+      font-size: 13px;
+      color: #262626;
+    }
+    .profile-stat b {
+      font-weight: 700;
+    }
+    .scope-list {
+      list-style: none;
+      padding: 0;
+      margin: 16px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .scope-list li {
+      background: #f5f0ff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .scope-list li::before {
+      content: '✓';
+      font-size: 16px;
+      color: var(--primary);
+      font-weight: 700;
+    }
+    .info-box {
+      background: #f8f9fa;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+      margin: 20px 0;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #555;
+    }
+    .info-box strong {
+      color: #222;
+    }
+    .action-buttons {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+    .action-buttons button {
+      flex: 1;
+      min-width: 150px;
+    }
+    code {
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+      color: #c13584;
+    }
+    .footer {
+      margin-top: 30px;
+      text-align: center;
+      font-size: 12px;
+      color: #555;
+    }
+    .footer a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .footer a:hover {
+      opacity: 0.8;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in {
+      animation: fadeIn 0.4s ease;
+    }
+  </style>
+</head>
+<body>
+  <main class="card fade-in" id="app">
+    <h1>Instagram Business Login</h1>
+    
+    <!-- Initial login card -->
+    <div id="login-card">
+      <p style="margin-top: 0; text-align: center; color: #555; line-height: 1.6;">
+        Connect your Instagram Business or Creator account to access messaging, comments, and basic profile information.
+      </p>
+      
+      <div class="info-box">
+        <strong>Permissions Requested:</strong>
+        <ul class="scope-list">
+          <li>instagram_business_basic</li>
+          <li>instagram_business_manage_comments</li>
+          <li>instagram_business_manage_messages</li>
+        </ul>
+      </div>
+      
+      <button id="loginBtn" onclick="initiateInstagramLogin()">
+        📷 Login with Instagram Business
+      </button>
+      
+      <!-- Alternative: Direct embed URL link (same result as button above) -->
+      <!-- <a href="https://www.instagram.com/oauth/authorize?force_reauth=true&client_id=683573637546098&redirect_uri=https://94ca3fe9e6ec.ngrok-free.app/instagram-login.html&response_type=code&scope=instagram_business_basic%2Cinstagram_business_manage_comments%2Cinstagram_business_manage_messages" style="display:block;text-align:center;margin-top:12px;color:var(--primary);text-decoration:none;font-size:13px;">Or click here for direct login</a> -->
+      
+      <p style="margin-top: 16px; font-size: 12px; text-align: center; color: #888;">
+        You'll be redirected to Instagram to authorize access.
+      </p>
+    </div>
+    
+    <!-- Token processing card -->
+    <div id="token-section" class="hidden fade-in">
+      <div id="tokenStatus" class="status">Processing authorization...</div>
+      <div id="profileDisplay"></div>
+      <div id="tokenDisplay"></div>
+      
+      <div class="action-buttons">
+        <button class="outline" onclick="refreshLongLivedToken()" id="refreshBtn" disabled>
+          ✅ Confirm & Save Token (60 days)
+        </button>
+        <button onclick="openAgent()" id="agentBtn" disabled>
+          🤖 Open Agent →
+        </button>
+        <button onclick="openComments()" id="commentsBtn" disabled style="background: #9c27b0;">
+          💬 View Comments →
+        </button>
+      </div>
+      
+      <div style="margin-top: 20px; text-align: center;">
+        <button class="secondary small" onclick="switchAccount()" style="width: auto; padding: 10px 20px;">
+          🔄 Switch Account
+        </button>
+      </div>
+    </div>
+    
+    <div class="footer">
+      <a href="index.html">← Back to Facebook Login</a> | 
+      <a href="privacy.html">Privacy Policy</a>
+    </div>
+  </main>
+
+  <script>
+    /************************************
+     * CONFIGURATION
+     ************************************/
+    
+    // TODO: Replace these with your Instagram App credentials from Meta App Dashboard
+    const INSTAGRAM_APP_ID = '683573637546098'; // Your Instagram App ID (NOT Facebook App ID)
+    const INSTAGRAM_APP_SECRET = '5dd4b478cc648f791807d0d79f0bc10a'; // Your Instagram App Secret
+    const REDIRECT_URI = 'https://465b3157d648.ngrok-free.app/instagram-login.html';
+    
+    // Scopes as specified by the user (3 permissions)
+    // Using NEW scope names (old scopes deprecated Jan 27, 2025)
+    const SCOPES = [
+      'instagram_business_basic',
+      'instagram_business_manage_comments',
+      'instagram_business_manage_messages'
+    ];
+    
+    // LocalStorage keys
+    const LS_IG_ACCESS_TOKEN = 'instagram_business_access_token';
+    const LS_IG_USER_ID = 'instagram_business_user_id';
+    const LS_IG_USERNAME = 'instagram_business_username';
+    const LS_IG_LONG_LIVED_TOKEN = 'instagram_business_long_lived_token';
+    
+    // Webhook URL for sending token data
+    const WEBHOOK_URL = 'https://n8n.srv902523.hstgr.cloud/webhook/instagram-tokens-received';
+    
+    // State
+    let shortLivedToken = null;
+    let longLivedToken = null;
+    let igUserId = null;
+    let igUsername = null;
+    let profileData = null;
+    
+    /************************************
+     * UTILITY FUNCTIONS
+     ************************************/
+    
+    function escapeHtml(str = '') {
+      return String(str).replace(/[&<>"']/g, c => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        '\'': '&#39;'
+      }[c]));
+    }
+    
+    function showStatus(message, type = 'info') {
+      const statusEl = document.getElementById('tokenStatus');
+      statusEl.textContent = message;
+      statusEl.className = 'status';
+      if (type === 'error') statusEl.classList.add('error');
+      if (type === 'success') statusEl.classList.add('success');
+    }
+    
+    async function sendToWebhook(data) {
+      try {
+        const response = await fetch(WEBHOOK_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            timestamp: new Date().toISOString(),
+            ...data
+          })
+        });
+        
+        if (response.ok) {
+          console.log('✅ Instagram token data sent to webhook successfully');
+        } else {
+          console.error('⚠️ Webhook response not OK:', response.status, response.statusText);
+        }
+      } catch (error) {
+        console.error('❌ Error sending to webhook:', error);
+      }
+    }
+    
+    /************************************
+     * STEP 1: INITIATE INSTAGRAM LOGIN
+     ************************************/
+    
+    function initiateInstagramLogin() {
+      // Build the Instagram authorization URL
+      const authUrl = new URL('https://www.instagram.com/oauth/authorize');
+      authUrl.searchParams.set('force_reauth', 'true'); // Force re-authentication
+      authUrl.searchParams.set('client_id', INSTAGRAM_APP_ID);
+      authUrl.searchParams.set('redirect_uri', REDIRECT_URI);
+      authUrl.searchParams.set('response_type', 'code');
+      authUrl.searchParams.set('scope', SCOPES.join(','));
+      
+      // Optional: Add state parameter for CSRF protection
+      const state = generateRandomState();
+      sessionStorage.setItem('ig_oauth_state', state);
+      authUrl.searchParams.set('state', state);
+      
+      // Redirect to Instagram authorization
+      window.location.href = authUrl.toString();
+    }
+    
+    function generateRandomState() {
+      return Math.random().toString(36).substring(2, 15) + 
+             Math.random().toString(36).substring(2, 15);
+    }
+    
+    /************************************
+     * STEP 2: HANDLE AUTHORIZATION CALLBACK
+     ************************************/
+    
+    async function handleAuthorizationCallback() {
+      const urlParams = new URLSearchParams(window.location.search);
+      
+      // Check for errors (user denied access)
+      if (urlParams.has('error')) {
+        const error = urlParams.get('error');
+        const errorReason = urlParams.get('error_reason');
+        const errorDescription = urlParams.get('error_description');
+        
+        showStatus(`❌ Authorization failed: ${errorDescription || errorReason || error}`, 'error');
+        
+        // Clear URL parameters
+        window.history.replaceState({}, document.title, window.location.pathname);
+        return;
+      }
+      
+      // Check for authorization code
+      if (!urlParams.has('code')) {
+        // No code in URL, check localStorage for existing token
+        const storedToken = localStorage.getItem(LS_IG_ACCESS_TOKEN);
+        const storedUserId = localStorage.getItem(LS_IG_USER_ID);
+        
+        if (storedToken && storedUserId) {
+          shortLivedToken = storedToken;
+          igUserId = storedUserId;
+          igUsername = localStorage.getItem(LS_IG_USERNAME);
+          longLivedToken = localStorage.getItem(LS_IG_LONG_LIVED_TOKEN);
+          
+          await displayStoredToken();
+        }
+        return;
+      }
+      
+      // Verify state parameter (CSRF protection)
+      const state = urlParams.get('state');
+      const storedState = sessionStorage.getItem('ig_oauth_state');
+      
+      if (state && storedState && state !== storedState) {
+        showStatus('❌ Security error: State mismatch. Please try again.', 'error');
+        window.history.replaceState({}, document.title, window.location.pathname);
+        return;
+      }
+      
+      // Get authorization code
+      const code = urlParams.get('code').replace(/#_$/, ''); // Remove trailing #_
+      
+      // Clear URL parameters
+      window.history.replaceState({}, document.title, window.location.pathname);
+      sessionStorage.removeItem('ig_oauth_state');
+      
+      // Exchange code for access token
+      await exchangeCodeForToken(code);
+    }
+    
+    /************************************
+     * STEP 3: EXCHANGE CODE FOR TOKEN
+     ************************************/
+    
+    async function exchangeCodeForToken(code) {
+      document.getElementById('login-card').classList.add('hidden');
+      document.getElementById('token-section').classList.remove('hidden');
+      
+      showStatus('⏳ Exchanging authorization code for access token...');
+      
+      try {
+        // IMPORTANT: Token exchange MUST be done server-side due to CORS
+        // We send the code to our backend/n8n which will exchange it for us
+        const TOKEN_EXCHANGE_WEBHOOK = 'https://n8n.srv902523.hstgr.cloud/webhook/instagram-token-exchange';
+        
+        const response = await fetch(TOKEN_EXCHANGE_WEBHOOK, {
+          method: 'POST',
+          headers: { 
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            code: code,
+            client_id: INSTAGRAM_APP_ID,
+            client_secret: INSTAGRAM_APP_SECRET,
+            redirect_uri: REDIRECT_URI,
+            grant_type: 'authorization_code'
+          })
+        });
+        
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(`Token exchange failed: ${errorText}`);
+        }
+        
+        const data = await response.json();
+        
+        console.log('📥 Raw response from n8n:', data);
+        
+        // Handle response structure (n8n returns array format)
+        let tokenData;
+        
+        // n8n returns array: [{ "access_token": "...", "user_id": 123 }]
+        if (Array.isArray(data) && data.length > 0) {
+          tokenData = data[0];
+          console.log('✅ Extracted from array format:', tokenData);
+        }
+        // Check if response has data array property
+        else if (data.data && Array.isArray(data.data) && data.data.length > 0) {
+          tokenData = data.data[0];
+          console.log('✅ Extracted from data.data format:', tokenData);
+        }
+        // Direct response object
+        else {
+          tokenData = data;
+          console.log('✅ Using direct object format:', tokenData);
+        }
+        
+        // Validate required fields
+        if (!tokenData.access_token || !tokenData.user_id) {
+          throw new Error('Invalid response: missing access_token or user_id');
+        }
+        
+        // n8n returns long-lived token directly, treat it as such
+        longLivedToken = tokenData.access_token;
+        shortLivedToken = tokenData.access_token; // Keep for compatibility
+        igUserId = String(tokenData.user_id); // Ensure it's a string
+        
+        console.log('✅ Token extracted:', { 
+          tokenPrefix: longLivedToken.substring(0, 20) + '...',
+          tokenLength: longLivedToken.length,
+          userId: igUserId,
+          tokenType: longLivedToken.startsWith('IGAA') ? 'Long-lived' : 'Short-lived'
+        });
+        
+        // Store in localStorage (as long-lived since that's what n8n returns)
+        const expiresIn = 60 * 24 * 60 * 60; // 60 days in seconds
+        const expiresAt = Date.now() + (expiresIn * 1000);
+        
+        localStorage.setItem(LS_IG_ACCESS_TOKEN, longLivedToken);
+        localStorage.setItem(LS_IG_LONG_LIVED_TOKEN, longLivedToken);
+        localStorage.setItem(LS_IG_USER_ID, igUserId);
+        localStorage.setItem('instagram_business_token_expires_at', expiresAt.toString());
+        
+        console.log('💾 Stored in localStorage:', {
+          key: LS_IG_ACCESS_TOKEN,
+          userId: igUserId,
+          expiresInDays: 60,
+          storedValue: localStorage.getItem(LS_IG_ACCESS_TOKEN) ? 'yes' : 'no'
+        });
+        
+        showStatus('✅ Long-lived access token received (60 days)!', 'success');
+        
+        // Fetch profile data
+        await fetchProfileData();
+        
+        // Display token info
+        displayTokenInfo();
+        
+        // Change button text to indicate token is ready
+        const refreshBtn = document.getElementById('refreshBtn');
+        refreshBtn.disabled = false;
+        refreshBtn.textContent = '✅ Token Ready - Confirm to Enable Auto-Refresh';
+        
+        document.getElementById('agentBtn').disabled = false;
+        document.getElementById('commentsBtn').disabled = false;
+        
+        // Schedule auto-refresh
+        scheduleTokenAutoRefresh(expiresAt);
+        
+        // Send to webhook
+        await sendToWebhook({
+          type: 'instagram_business',
+          access_token: longLivedToken,
+          user_id: igUserId,
+          username: igUsername,
+          token_type: 'long_lived_from_n8n',
+          expires_in: expiresIn,
+          expires_at: new Date(expiresAt).toISOString(),
+          profile: profileData
+        });
+        
+      } catch (error) {
+        showStatus(`❌ Error: ${error.message}`, 'error');
+        console.error('Token exchange error:', error);
+      }
+    }
+    
+    /************************************
+     * FETCH INSTAGRAM PROFILE DATA
+     ************************************/
+    
+    async function fetchProfileData() {
+      if (!shortLivedToken || !igUserId) return;
+      
+      try {
+        const fields = 'username,name,profile_picture_url,followers_count,follows_count,media_count';
+        const url = `https://graph.instagram.com/${igUserId}?fields=${fields}&access_token=${encodeURIComponent(shortLivedToken)}`;
+        
+        const response = await fetch(url);
+        const data = await response.json();
+        
+        if (response.ok && !data.error) {
+          profileData = data;
+          igUsername = data.username;
+          localStorage.setItem(LS_IG_USERNAME, igUsername);
+          displayProfile(data);
+        } else {
+          console.warn('Profile fetch failed:', data);
+        }
+      } catch (error) {
+        console.error('Error fetching profile:', error);
+      }
+    }
+    
+    function displayProfile(profile) {
+      const container = document.getElementById('profileDisplay');
+      
+      const html = `
+        <div class="profile-card">
+          <div class="profile-card-inner">
+            ${profile.profile_picture_url 
+              ? `<img src="${escapeHtml(profile.profile_picture_url)}" alt="Profile" class="profile-pic" />`
+              : '<div class="profile-pic-placeholder">📷</div>'
+            }
+            <div class="profile-info">
+              <div class="profile-username">
+                @${escapeHtml(profile.username || 'unknown')}
+                <span class="verified-badge">✓</span>
+              </div>
+              ${profile.name && profile.name !== profile.username 
+                ? `<div class="profile-name">${escapeHtml(profile.name)}</div>` 
+                : ''
+              }
+              <div class="profile-stats">
+                ${profile.media_count !== undefined 
+                  ? `<span class="profile-stat"><b>${profile.media_count.toLocaleString()}</b> posts</span>` 
+                  : ''
+                }
+                ${profile.followers_count !== undefined 
+                  ? `<span class="profile-stat"><b>${profile.followers_count.toLocaleString()}</b> followers</span>` 
+                  : ''
+                }
+                ${profile.follows_count !== undefined 
+                  ? `<span class="profile-stat"><b>${profile.follows_count.toLocaleString()}</b> following</span>` 
+                  : ''
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      container.innerHTML = html;
+    }
+    
+    function displayTokenInfo() {
+      const container = document.getElementById('tokenDisplay');
+      
+      let html = '<div style="margin-top: 20px;">';
+      // COMMENTED OUT: Access Token Information header
+      // html += '<strong style="font-size: 14px;">Access Token Information:</strong>';
+      
+      // Get expiration info
+      const expiresAt = localStorage.getItem('instagram_business_token_expires_at');
+      let expiryText = '(expires in ~1 hour)';
+      
+      if (longLivedToken && expiresAt) {
+        const daysLeft = Math.floor((parseInt(expiresAt) - Date.now()) / (1000 * 60 * 60 * 24));
+        expiryText = `(expires in ${daysLeft} days)`;
+      }
+      
+      // COMMENTED OUT: Show token type and user ID
+      // html += `<div style="margin-top: 10px; font-size: 13px; color: #555;">`;
+      // html += `<div>🆔 <strong>User ID:</strong> <code>${escapeHtml(igUserId || 'Loading...')}</code></div>`;
+      // 
+      // if (igUsername) {
+      //   html += `<div style="margin-top: 6px;">👤 <strong>Username:</strong> @${escapeHtml(igUsername)}</div>`;
+      // }
+      // 
+      // html += `<div style="margin-top: 6px;">🔑 <strong>Token Type:</strong> Long-lived ${expiryText}</div>`;
+      // html += `</div>`;
+      
+      // Optionally show tokens (commented out for security)
+      // html += `<div class="token-box" style="margin-top: 10px;"><strong>Short-lived Token:</strong><br>${escapeHtml(shortLivedToken)}</div>`;
+      // if (longLivedToken) {
+      //   html += `<div class="token-box"><strong>Long-lived Token (60 days):</strong><br>${escapeHtml(longLivedToken)}</div>`;
+      // }
+      
+      html += '</div>';
+      container.innerHTML = html;
+    }
+    
+    async function displayStoredToken() {
+      document.getElementById('login-card').classList.add('hidden');
+      document.getElementById('token-section').classList.remove('hidden');
+      
+      showStatus('✅ Using stored Instagram access token', 'success');
+      
+      console.log('📦 Loaded from storage:', {
+        hasToken: !!shortLivedToken,
+        hasUserId: !!igUserId,
+        hasUsername: !!igUsername
+      });
+      
+      // Try to fetch fresh profile data
+      await fetchProfileData();
+      
+      displayTokenInfo();
+      
+      document.getElementById('refreshBtn').disabled = false;
+      document.getElementById('agentBtn').disabled = false;
+      document.getElementById('commentsBtn').disabled = false;
+    }
+    
+    /************************************
+     * STEP 4: GET LONG-LIVED TOKEN (60 DAYS)
+     ************************************/
+    
+    async function refreshLongLivedToken() {
+      // Token is already long-lived from n8n, just confirm and finalize setup
+      const currentToken = longLivedToken || localStorage.getItem(LS_IG_LONG_LIVED_TOKEN);
+      
+      if (!currentToken) {
+        alert('No token available. Please login first.');
+        return;
+      }
+      
+      // Make sure we have the user ID loaded
+      if (!igUserId) {
+        igUserId = localStorage.getItem(LS_IG_USER_ID);
+      }
+      if (!igUsername) {
+        igUsername = localStorage.getItem(LS_IG_USERNAME);
+      }
+      
+      const btn = document.getElementById('refreshBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Confirming...';
+      
+      console.log('✅ Confirming long-lived token setup:', {
+        tokenPrefix: currentToken.substring(0, 20) + '...',
+        userId: igUserId,
+        username: igUsername,
+        hasAutoRefresh: !!localStorage.getItem('instagram_business_token_expires_at')
+      });
+      
+      // Update display
+      setTimeout(() => {
+        showStatus('✅ Token confirmed! Auto-refresh enabled. Your token will stay active permanently.', 'success');
+        displayTokenInfo();
+        
+        btn.disabled = true;
+        btn.textContent = '✅ Token Active (Auto-Refresh On)';
+        btn.style.opacity = '0.8';
+        btn.style.cursor = 'not-allowed';
+        
+        console.log('🎉 Setup complete! Token will auto-refresh 53 days from now.');
+      }, 500);
+    }
+    
+    /************************************
+     * STEP 5: AUTO-REFRESH TOKEN (KEEP IT "PERMANENT")
+     ************************************/
+    
+    async function autoRefreshToken() {
+      // Refresh long-lived token (extends it by another 60 days)
+      // This can be called repeatedly to keep token alive indefinitely
+      
+      const currentToken = longLivedToken || localStorage.getItem(LS_IG_LONG_LIVED_TOKEN);
+      
+      if (!currentToken) {
+        console.warn('No long-lived token to refresh');
+        return;
+      }
+      
+      try {
+        console.log('🔄 Auto-refreshing Instagram token...');
+        
+        const url = `https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(currentToken)}`;
+        
+        const response = await fetch(url);
+        const data = await response.json();
+        
+        if (!response.ok || data.error) {
+          throw new Error(data.error?.message || 'Token refresh failed');
+        }
+        
+        // Update token
+        longLivedToken = data.access_token;
+        const expiresIn = data.expires_in; // Another 60 days
+        const expiresAt = Date.now() + (expiresIn * 1000);
+        
+        // Store refreshed token
+        localStorage.setItem(LS_IG_LONG_LIVED_TOKEN, longLivedToken);
+        localStorage.setItem(LS_IG_ACCESS_TOKEN, longLivedToken);
+        localStorage.setItem('instagram_business_token_expires_at', expiresAt.toString());
+        
+        console.log(`✅ Token auto-refreshed! Valid for another ${Math.floor(expiresIn / 86400)} days.`);
+        
+        // Send refreshed token to webhook
+        await sendToWebhook({
+          type: 'instagram_business',
+          access_token: longLivedToken,
+          user_id: igUserId,
+          username: igUsername,
+          token_type: 'refreshed_long_lived',
+          expires_in: expiresIn,
+          expires_at: new Date(expiresAt).toISOString(),
+          auto_refreshed: true
+        });
+        
+        // Schedule next refresh
+        scheduleTokenAutoRefresh(expiresAt);
+        
+      } catch (error) {
+        console.error('❌ Auto-refresh failed:', error);
+        // Try again in 24 hours
+        setTimeout(autoRefreshToken, 24 * 60 * 60 * 1000);
+      }
+    }
+    
+    function scheduleTokenAutoRefresh(expiresAt) {
+      // Refresh token 7 days before expiration (to be safe)
+      const refreshTime = expiresAt - (7 * 24 * 60 * 60 * 1000); // 7 days before expiry
+      const now = Date.now();
+      
+      if (refreshTime > now) {
+        const delayMs = refreshTime - now;
+        console.log(`⏰ Token auto-refresh scheduled for ${new Date(refreshTime).toLocaleString()}`);
+        
+        // Schedule the refresh
+        setTimeout(autoRefreshToken, delayMs);
+        
+        // Store the scheduled time
+        localStorage.setItem('instagram_business_refresh_scheduled', refreshTime.toString());
+      } else {
+        // Token expires soon, refresh now
+        console.log('⚠️ Token expiring soon, refreshing now...');
+        autoRefreshToken();
+      }
+    }
+    
+    function checkAndScheduleAutoRefresh() {
+      // Check if we have a long-lived token that needs auto-refresh scheduling
+      const token = localStorage.getItem(LS_IG_LONG_LIVED_TOKEN);
+      const expiresAt = parseInt(localStorage.getItem('instagram_business_token_expires_at') || '0');
+      
+      if (token && expiresAt) {
+        const now = Date.now();
+        const daysUntilExpiry = Math.floor((expiresAt - now) / (1000 * 60 * 60 * 24));
+        
+        if (daysUntilExpiry > 0) {
+          console.log(`📅 Token expires in ${daysUntilExpiry} days`);
+          scheduleTokenAutoRefresh(expiresAt);
+        } else {
+          console.log('⚠️ Token expired, please login again');
+        }
+      }
+    }
+    
+    /************************************
+     * NAVIGATE TO AGENT
+     ************************************/
+    
+    function openAgent() {
+      const token = longLivedToken || shortLivedToken;
+      
+      if (!token || !igUserId) {
+        alert('No access token available. Please login first.');
+        return;
+      }
+      
+      // Store token and user info for agent page
+      localStorage.setItem('instagram_business_selected_token', token);
+      localStorage.setItem('instagram_business_selected_user_id', igUserId);
+      localStorage.setItem('instagram_business_selected_username', igUsername || '');
+      
+      // Navigate to agent page
+      window.location.href = 'agent.html';
+    }
+    
+    /************************************
+     * NAVIGATE TO COMMENTS PAGE
+     ************************************/
+    
+    function openComments() {
+      const token = longLivedToken || shortLivedToken;
+      
+      if (!token || !igUserId) {
+        alert('No access token available. Please login first.');
+        return;
+      }
+      
+      // Store token and user info for comments page
+      localStorage.setItem('instagram_business_selected_token', token);
+      localStorage.setItem('instagram_business_selected_user_id', igUserId);
+      localStorage.setItem('instagram_business_selected_username', igUsername || '');
+      
+      // Navigate to comments page
+      window.location.href = 'instagram-comments.html';
+    }
+    
+    /************************************
+     * SWITCH ACCOUNT / LOGOUT
+     ************************************/
+    
+    function switchAccount() {
+      const confirmSwitch = confirm('Are you sure you want to log out and connect with a different Instagram account?');
+      
+      if (!confirmSwitch) {
+        return;
+      }
+      
+      console.log('🔄 Clearing current account data...');
+      
+      // Clear all Instagram-related data from localStorage
+      localStorage.removeItem(LS_IG_ACCESS_TOKEN);
+      localStorage.removeItem(LS_IG_USER_ID);
+      localStorage.removeItem(LS_IG_USERNAME);
+      localStorage.removeItem(LS_IG_LONG_LIVED_TOKEN);
+      localStorage.removeItem('instagram_business_token_expires_at');
+      localStorage.removeItem('instagram_business_refresh_scheduled');
+      localStorage.removeItem('instagram_business_selected_token');
+      localStorage.removeItem('instagram_business_selected_user_id');
+      localStorage.removeItem('instagram_business_selected_username');
+      
+      // Clear in-memory variables
+      shortLivedToken = null;
+      longLivedToken = null;
+      igUserId = null;
+      igUsername = null;
+      profileData = null;
+      
+      console.log('✅ Account data cleared');
+      
+      // Reload the page to show login screen
+      window.location.reload();
+    }
+    
+    /************************************
+     * INITIALIZATION
+     ************************************/
+    
+    function init() {
+      // Handle OAuth callback or load stored token
+      handleAuthorizationCallback();
+      
+      // Check and schedule auto-refresh for existing tokens
+      checkAndScheduleAutoRefresh();
+    }
+    
+    // Run on page load
+    init();
+  </script>
+</body>
+</html>

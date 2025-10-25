@@ -46,6 +46,7 @@
   <main class="card fade-in">
     <div class="top-actions">
       <button class="outline" onclick="window.location.href='index.html'">← Back</button>
+      <button style="background: linear-gradient(135deg, #833ab4 0%, #fd1d1d 50%, #fcb045 100%);" onclick="window.location.href='instagram-login.html'" title="Instagram Business Login">📷 IG Login</button>
       <button class="danger" onclick="clearAll()" title="Remove stored tokens">Reset</button>
     </div>
     <h1>Connect with AI Agent</h1>
@@ -81,12 +82,17 @@
   const LS_WEBHOOK_URL = 'agent_webhook_url';
   let WEBHOOK_URL = WEBHOOK_URL_DEFAULT;
 
-    // localStorage keys (must match index.html)
+    // localStorage keys (must match index.html and instagram-login.html)
     const LS_PAGE_TOKEN = 'facebook_selected_page_access_token';
     const LS_PAGE_ID = 'facebook_selected_page_id';
   const LS_PAGE_NAME = 'facebook_selected_page_name';
   const LS_IG_ID = 'facebook_selected_instagram_id';
   const LS_IG_USERNAME = 'facebook_selected_instagram_username';
+  
+  // Instagram Business Login keys (from instagram-login.html)
+  const LS_INSTAGRAM_TOKEN = 'instagram_business_selected_token';
+  const LS_INSTAGRAM_USER_ID = 'instagram_business_selected_user_id';
+  const LS_INSTAGRAM_USERNAME = 'instagram_business_selected_username';
 
     // State
   let PAGE_TOKEN = null;
@@ -94,13 +100,25 @@
   let PAGE_NAME = null;
   let IG_ID = null;
   let IG_USERNAME = null;
+  
+  // Instagram Business state
+  let INSTAGRAM_TOKEN = null;
+  let INSTAGRAM_USER_ID = null;
+  let INSTAGRAM_USERNAME = null;
 
     function init() {
+      // Load Facebook tokens
       PAGE_TOKEN = localStorage.getItem(LS_PAGE_TOKEN);
       PAGE_ID = localStorage.getItem(LS_PAGE_ID);
   PAGE_NAME = localStorage.getItem(LS_PAGE_NAME);
   IG_ID = localStorage.getItem(LS_IG_ID);
   IG_USERNAME = localStorage.getItem(LS_IG_USERNAME);
+  
+  // Load Instagram Business tokens
+  INSTAGRAM_TOKEN = localStorage.getItem(LS_INSTAGRAM_TOKEN);
+  INSTAGRAM_USER_ID = localStorage.getItem(LS_INSTAGRAM_USER_ID);
+  INSTAGRAM_USERNAME = localStorage.getItem(LS_INSTAGRAM_USERNAME);
+  
       const savedUrl = localStorage.getItem(LS_WEBHOOK_URL);
       if(savedUrl) WEBHOOK_URL = savedUrl;
       renderWebhookConfig();
@@ -158,7 +176,20 @@
       container.innerHTML = '';
       const div = document.createElement('div');
 
-      if (PAGE_TOKEN) {
+      // Check for Instagram Business token first
+      if (INSTAGRAM_TOKEN) {
+        div.className = 'status ok';
+        div.innerHTML = `✅ <b>Instagram Business Token Loaded</b><br>
+          <small>📷 @${escapeHtml(INSTAGRAM_USERNAME || 'Instagram User')} — ID: ${escapeHtml(INSTAGRAM_USER_ID || '')}</small>
+          <div style='margin-top:8px; font-size:12px; color:#666;'>✨ Using Instagram Business Login</div>`;
+        const copyBtn = document.getElementById('copyTokenBtn');
+        const messagesBtn = document.getElementById('messagesBtn');
+        if(copyBtn) copyBtn.disabled = false;
+        if(messagesBtn) messagesBtn.disabled = false;
+        checkSendAvailability();
+      }
+      // Fallback to Facebook Page token
+      else if (PAGE_TOKEN) {
         div.className = 'status ok';
         let igLine = '';
         if(IG_ID){
@@ -167,7 +198,7 @@
           igLine = `<div style='margin-top:6px; opacity:.8;'>📷 No Instagram account selected / linked.</div>`;
         }
   // Mask/hide token in UI by commenting out token display
-  div.innerHTML = `✅ <b>Page Token Loaded</b><br><small>${escapeHtml(PAGE_NAME || 'Page')} — ID: ${escapeHtml(PAGE_ID || '')}</small>`+igLine+
+  div.innerHTML = `✅ <b>Facebook Page Token Loaded</b><br><small>${escapeHtml(PAGE_NAME || 'Page')} — ID: ${escapeHtml(PAGE_ID || '')}</small>`+igLine+
   `<!-- <div class='token-box' style='margin-top:10px;'>${escapeHtml(PAGE_TOKEN)}</div> -->`;
         const copyBtn = document.getElementById('copyTokenBtn');
         const messagesBtn = document.getElementById('messagesBtn');
@@ -176,7 +207,7 @@
         checkSendAvailability();
       } else {
         div.className = 'status bad';
-        div.innerHTML = '❌ No Token Found. Go back and select a Page.';
+        div.innerHTML = '❌ No Token Found. <a href="index.html">Login with Facebook</a> or <a href="instagram-login.html">Login with Instagram</a>';
         const copyBtn = document.getElementById('copyTokenBtn');
         const sendBtn = document.getElementById('sendBtn');
         const messagesBtn = document.getElementById('messagesBtn');
@@ -194,13 +225,17 @@
 
     function checkSendAvailability() {
       const prompt = document.getElementById('prompt').value.trim();
-      const disabled = !(prompt && PAGE_TOKEN);
+      // Check for either Instagram or Facebook token
+      const hasToken = INSTAGRAM_TOKEN || PAGE_TOKEN;
+      const disabled = !(prompt && hasToken);
       document.getElementById('sendBtn').disabled = disabled;
     }
 
     function copyToken() {
-      if (!PAGE_TOKEN) return;
-      navigator.clipboard.writeText(PAGE_TOKEN).then(() => {
+      // Copy Instagram token if available, otherwise Facebook token
+      const tokenToCopy = INSTAGRAM_TOKEN || PAGE_TOKEN;
+      if (!tokenToCopy) return;
+      navigator.clipboard.writeText(tokenToCopy).then(() => {
         const btn = document.getElementById('copyTokenBtn');
         const original = btn.textContent;
         btn.textContent = 'Copied!';
@@ -211,18 +246,22 @@
     async function sendToAI() {
       const btn = document.getElementById('sendBtn');
       const prompt = document.getElementById('prompt').value.trim();
-      if (!prompt || !PAGE_TOKEN) return;
+      // Check for either Instagram or Facebook token
+      const hasToken = INSTAGRAM_TOKEN || PAGE_TOKEN;
+      if (!prompt || !hasToken) return;
 
       btn.disabled = true; btn.textContent = 'Sending...';
       showResponse('⏳ Sending request...', true);
 
+      // Build payload - prioritize Instagram token if available
       const payload = {
-        token: PAGE_TOKEN,
-        page_id: PAGE_ID,
-        page_name: PAGE_NAME,
-        instagram_id: IG_ID || null,
-        instagram_username: IG_USERNAME || null,
-        message: prompt
+        token: INSTAGRAM_TOKEN || PAGE_TOKEN,
+        page_id: INSTAGRAM_TOKEN ? INSTAGRAM_USER_ID : PAGE_ID,
+        page_name: INSTAGRAM_TOKEN ? INSTAGRAM_USERNAME : PAGE_NAME,
+        instagram_id: INSTAGRAM_TOKEN ? INSTAGRAM_USER_ID : (IG_ID || null),
+        instagram_username: INSTAGRAM_TOKEN ? INSTAGRAM_USERNAME : (IG_USERNAME || null),
+        message: prompt,
+        login_type: INSTAGRAM_TOKEN ? 'instagram_business' : 'facebook_page'
       };
 
       try {
@@ -257,19 +296,29 @@
     }
 
     function clearAll() {
+      // Clear Facebook tokens
       localStorage.removeItem(LS_PAGE_TOKEN);
       localStorage.removeItem(LS_PAGE_ID);
       localStorage.removeItem(LS_PAGE_NAME);
-  PAGE_TOKEN = PAGE_ID = PAGE_NAME = null;
-  IG_ID = IG_USERNAME = null;
-  localStorage.removeItem(LS_IG_ID);
-  localStorage.removeItem(LS_IG_USERNAME);
+      localStorage.removeItem(LS_IG_ID);
+      localStorage.removeItem(LS_IG_USERNAME);
+      PAGE_TOKEN = PAGE_ID = PAGE_NAME = null;
+      IG_ID = IG_USERNAME = null;
+      
+      // Clear Instagram Business tokens
+      localStorage.removeItem(LS_INSTAGRAM_TOKEN);
+      localStorage.removeItem(LS_INSTAGRAM_USER_ID);
+      localStorage.removeItem(LS_INSTAGRAM_USERNAME);
+      INSTAGRAM_TOKEN = INSTAGRAM_USER_ID = INSTAGRAM_USERNAME = null;
+      
       renderTokenStatus();
     }
 
     function openMessages() {
-      if (!PAGE_TOKEN) {
-        alert('No page token available. Please go back and select a page.');
+      // Check for either Instagram or Facebook token
+      const hasToken = INSTAGRAM_TOKEN || PAGE_TOKEN;
+      if (!hasToken) {
+        alert('No token available. Please login with Facebook or Instagram first.');
         return;
       }
       window.location.href = 'messages.html';
